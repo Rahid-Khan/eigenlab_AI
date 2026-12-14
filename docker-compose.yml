@@ -1,0 +1,7 @@
+services:
+  eigenlab:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      - EIGENLAB_SYMBOLIC_MAX_SIZE=4

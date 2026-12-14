@@ -1,0 +1,63 @@
+Observations
+[[1. 2.]
+ [2. 1.]
+ [4. 5.]
+ [5. 4.]]
+Mean
+[3. 3.]
+Scale
+[1. 1.]
+Centered / scaled
+[[-2. -1.]
+ [-1. -2.]
+ [ 1.  2.]
+ [ 2.  1.]]
+Sample covariance
+[[3.3333333 2.6666667]
+ [2.6666667 3.3333333]]
+Eigenvalues
+[6.        0.6666667]
+Eigenvectors by column
+[[ 0.7071068  0.7071068]
+ [ 0.7071068 -0.7071068]]
+Variance %
+[90. 10.]
+Cumulative %
+[ 90. 100.]
+Components retained
+1
+Scores
+[[-2.1213203]
+ [-2.1213203]
+ [ 2.1213203]
+ [ 2.1213203]]
+Reconstructed data
+[[1.5 1.5]
+ [1.5 1.5]
+ [4.5 4.5]
+ [4.5 4.5]]
+Errors
+[[-0.5  0.5]
+ [ 0.5 -0.5]
+ [-0.5  0.5]
+ [ 0.5 -0.5]]
+Original-unit MSE
+0.25
+Relative eigen residual
+3.6781086867836396e-17
+Verified eigenpairs, orthogonality, SVD spectrum and discarded variance.
+Retained 90% of variance. Raw values 8, scores 4, model values 4.
+For hand calculation use B = 3C. Divide its eigenvalues by 3.
+A =
+[[10.  8.]
+ [ 8. 10.]]
+det(tI-A) = t**2 - 20*t + 36 = (t - 18)*(t - 2)
+Eigenvalue 2 multiplicity 1 RREF(A-tI) Matrix([[1, 1], [0, 0]]) basis [Matrix([
+[-1],
+[ 1]])]
+Eigenvalue 18 multiplicity 1 RREF(A-tI) Matrix([[1, -1], [0, 0]]) basis [Matrix([
+[1],
+[1]])]
+Eigenvalue 2.0 unit vector [-0.7071068  0.7071068] relative residual 0.0
+Eigenvalue 18.0 unit vector [0.7071068 0.7071068] relative residual 0.0
+Numerical eigenvector rank 2 of 2 condition number 1.0000000000000002

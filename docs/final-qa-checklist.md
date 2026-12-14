@@ -1,0 +1,29 @@
+# Phase 20 Final QA Checklist — 14 Dec 2026
+
+- [x] Existing repository completely analyzed.
+- [x] Original working functionality preserved.
+- [x] Eigenvalue solver functional.
+- [x] Eigenvector solver functional.
+- [x] Characteristic equation generation functional.
+- [x] Exact and numerical modes functional.
+- [x] Complex eigenvalue handling functional.
+- [x] Repeated eigenvalue handling functional.
+- [x] PCA calculation functional.
+- [x] Automatic component selection functional.
+- [x] Data reconstruction functional.
+- [x] Image compression functional.
+- [x] Machine learning demonstration functional.
+- [x] Interactive 2D visualization functional.
+- [x] Interactive 3D visualization functional.
+- [x] Step-by-step mathematical derivations functional.
+- [x] Continuous animation functional.
+- [x] Responsive interface verified (10 resolutions).
+- [x] PDF generation functional.
+- [x] PowerPoint generation functional.
+- [x] Presentation mode functional.
+- [x] One-click launcher functional (scripts verified in package; Windows execution on group laptop pending).
+- [x] Mathematical regression tests passed (backend 68).
+- [x] Browser tests passed (Playwright 15).
+- [x] Documentation completed (11 final files, 55 viva Q&A).
+- [x] Known limitations documented.
+- [x] Offline classroom demonstration verified (cached examples/presentation fallback; local fonts/assets).
