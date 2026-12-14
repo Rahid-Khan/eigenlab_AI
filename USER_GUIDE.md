@@ -1,11 +1,22 @@
-# User Guide
+# Using EigenLab AI
 
-- **Dashboard:** project overview, shortcuts, recent calculations, examples.
-- **Eigenvalue Solver:** enter matrix (grid, paste, CSV/Excel), choose educational/performance mode and precision, solve for characteristic equation, eigenvalues, eigenvectors, diagonalization, matrix tools, animation and explanations.
-- **Matrix Laboratory:** 2D/3D transformation visualization with zoom, pan, animation, complex plane.
-- **PCA Laboratory:** choose built-in dataset or enter data, handle missing values explicitly, select features, retention target or k, view pipeline, charts, reconstruction and storage.
-- **AI Applications / Image Compression:** vibration regression, image compression slider, Iris ML, digits extraction.
-- **Step-by-Step Learning / Theory:** lessons and formulas.
-- **Reports:** generate 24-section PDF plus PPTX/CSV/JSON/PNG/SVG/Python/Jupyter exports.
-- **Presentation Mode:** 22-slide or 10-slide live presentation with timer, notes, speakers, laser and drawing.
-- **Settings:** dark/light theme. **History/Examples:** calculation records and built-in datasets.
+## Solve a matrix
+
+Choose **Matrix order** in **Eigenvalue Solver** to resize both dimensions together. Select the 3 × 3 or 5 × 5 example to try a larger matrix. Use **Paste or import** for a spreadsheet, or **Edit or generate** for common matrix types. Change precision or choose a numerical calculation in **Calculation settings**. Click **Solve eigenproblem** after editing.
+
+Read each eigenvalue alongside its unit vector and relative residual. The residual measures how closely Av equals λv. A repeated eigenvalue can have fewer independent vectors than its multiplicity. Check **Basis and diagonalization** before using the vectors as a basis.
+
+Follow the numbered derivation, open **Guided walkthrough** for playback, or use **Matrix Laboratory** to visualize a transformation. Exact steps depend on the [supported input](LIMITATIONS.md).
+
+## Analyze data
+
+In **PCA Laboratory**, enter one observation per row and one feature per column. **Datasets and feature settings** contains the built-in datasets, feature selection, units and missing-value options. Adjust the variance target or choose the number of components manually. Click **Run PCA**.
+
+Compare the retained variance with the reconstruction error. Expand the numbered sections for intermediate matrices, scores and checks. Use **Download results** for this dataset. **Reports** generates the separate classroom vibration example.
+
+## Explore and present
+
+- **AI Applications** shows one demonstration at a time. Choose vibration, image compression, Iris classification or handwritten digits.
+- **Presentation Mode** starts the [ten-slide case study](PRESENTATION_GUIDE.md).
+- **Theory and Formulas** explains the mathematics.
+- **Calculation History** lists recent runs. Save your results before leaving the solver.

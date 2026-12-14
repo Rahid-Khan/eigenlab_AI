@@ -11,7 +11,7 @@ export default function ThreeTransform({ result }: { result: any }) {
   useEffect(() => {
     if (!mountRef.current) return;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a2236);
+    scene.background = new THREE.Color(0xffffff);
     const camera = new THREE.PerspectiveCamera(45, 1.4, 0.1, 100);
     camera.position.set(zoom, zoom * 0.7, zoom);
     camera.lookAt(0, 0, 0);
@@ -19,7 +19,7 @@ export default function ThreeTransform({ result }: { result: any }) {
     renderer.setSize(640, 460);
     mountRef.current.replaceChildren(renderer.domElement);
     scene.add(new THREE.AxesHelper(3));
-    scene.add(new THREE.GridHelper(6, 6, 0x385569, 0x1d4258));
+    scene.add(new THREE.GridHelper(6, 6, 0x8a949a, 0xd8dcdf));
 
     const group = new THREE.Group();
     scene.add(group);
@@ -31,7 +31,7 @@ export default function ThreeTransform({ result }: { result: any }) {
     group.add(sphere);
     const ellipsoid = new THREE.Mesh(
       new THREE.SphereGeometry(1, 32, 20),
-      new THREE.MeshBasicMaterial({ color: 0x80e5ca, wireframe: true, transparent: true, opacity: 0.55 }),
+      new THREE.MeshBasicMaterial({ color: 0x087663, wireframe: true, transparent: true, opacity: 0.55 }),
     );
     const m = result.matrix;
     const matrix4 = new THREE.Matrix4().set(
@@ -50,14 +50,14 @@ export default function ThreeTransform({ result }: { result: any }) {
         group.add(new THREE.ArrowHelper(direction.clone().normalize(), new THREE.Vector3(), length, color, 0.25, 0.14));
       }
     };
-    arrow(result.vector, 0xffca80);            // original vector
-    arrow(result.transformed_vector, 0xff8fa3); // transformed vector
+    arrow(result.vector, 0xa56112);            // original vector
+    arrow(result.transformed_vector, 0xb12a52); // transformed vector
     // Eigenvector directions (real parts) and eigenvector planes.
     result.eigenvalues.forEach((eigen: any, i: number) => {
       if (Math.abs(eigen.imaginary) > 1e-9) return;
       const vector = [result.eigenvectors_real[0][i], result.eigenvectors_real[1][i], result.eigenvectors_real[2][i]];
-      arrow(vector.map((v: number) => v * 2), 0x7cc7ff);
-      arrow(vector.map((v: number) => -v * 2), 0x7cc7ff);
+      arrow(vector.map((v: number) => v * 2), 0x5c48a5);
+      arrow(vector.map((v: number) => -v * 2), 0x5c48a5);
     });
 
     let dragging = false; let lastX = 0; let lastY = 0;

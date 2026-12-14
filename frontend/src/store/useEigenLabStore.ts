@@ -9,7 +9,7 @@ interface EigenLabState {
 }
 
 export const useEigenLabStore = create<EigenLabState>((set) => ({
-  view: 'dashboard',
+  view: 'eigen',
   calculationRecord: null,
   setView: (view) => set({ view }),
   setCalculationRecord: (calculationRecord) => set({ calculationRecord }),

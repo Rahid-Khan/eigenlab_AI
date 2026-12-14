@@ -13,8 +13,8 @@ if not exist backend\.venv\Scripts\python.exe (
 backend\.venv\Scripts\python.exe -m pip install --upgrade pip || (echo ERROR: pip upgrade failed. Check internet connection. & pause & exit /b 1)
 backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt || (echo ERROR: Backend dependencies failed. & pause & exit /b 1)
 cd frontend
-if not exist node_modules npm install || (echo ERROR: Frontend dependencies failed. & pause & exit /b 1)
-npm run build || (echo ERROR: Frontend build failed. & pause & exit /b 1)
+if not exist node_modules call npm install || (echo ERROR: Frontend dependencies failed. & pause & exit /b 1)
+call npm run build || (echo ERROR: Frontend build failed. & pause & exit /b 1)
 cd ..
 echo Setup complete. Run start.bat. After setup, the classroom version runs offline.
 pause

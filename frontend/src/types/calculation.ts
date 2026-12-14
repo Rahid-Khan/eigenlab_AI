@@ -1,4 +1,4 @@
-export type View = 'dashboard' | 'eigen' | 'pca' | 'transform' | 'learn' | 'presentation' | 'demos' | 'history' | 'examples' | 'reports' | 'settings';
+export type View = 'eigen' | 'pca' | 'transform' | 'learn' | 'presentation' | 'demos' | 'history' | 'reports';
 export interface CalculationRecord {
   id: string;
   calculation_type: string;
