@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('solves six matrix types and verifies the eigenvectors', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto('/');
+  await page.goto('/#eigen');
   const matrix = page.getByLabel('Square matrix', { exact: true });
   const solve = page.getByRole('button', { name: 'Solve matrix' });
   const values = page.getByRole('region', { name: 'Eigenvalues' }).getByRole('listitem');
@@ -10,7 +10,9 @@ test('solves six matrix types and verifies the eigenvectors', async ({ page }) =
   await solve.click();
   await expect(values).toHaveText(['5', '2']);
   await expect(page.getByRole('heading', { name: 'Step-by-step solution' })).toBeVisible();
-  await expect(page.getByText('(λ - 5)*(λ - 2) = 0', { exact: true })).toBeVisible();
+  await page.getByText('2. Find the eigenvalues', { exact: true }).click();
+  await expect(page.getByText('Factored form', { exact: true })).toBeVisible();
+  await page.getByText('3. Find and verify the eigenvectors', { exact: true }).click();
   await page.getByText('Row reduction for λ = 5', { exact: true }).click();
   await expect(page.getByRole('table', { name: 'Reduced row echelon form' })).toBeVisible();
   await expect(page.getByText(/Multiplying gives Av = \(10, 5\)/)).toBeVisible();
@@ -19,11 +21,19 @@ test('solves six matrix types and verifies the eigenvectors', async ({ page }) =
   await expect(vector.locator('.vector-entries')).toContainText('0.894427');
   await page.getByLabel('Choose eigenvalue').selectOption('1');
   await expect(vector.locator('.vector-entries')).toContainText('0.707106');
+  const transform = page.getByRole('region', { name: 'Matrix transformation' });
+  await expect(transform.getByRole('img')).toBeVisible();
+  await transform.getByRole('button', { name: 'Reset transformation' }).click();
+  await expect(transform.getByLabel('Transformation')).toHaveValue('0');
+  await transform.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(transform.getByLabel('Transformation')).toHaveValue('1');
 
   await page.getByLabel('Load an example').selectOption('Rotation with complex eigenvalues');
   await expect(values).toHaveCount(0);
   await solve.click();
   await expect(values).toHaveText(['i', '−i']);
+  await expect(transform.getByText(/no real eigenvector directions/)).toBeVisible();
+  await page.getByText('Paste or edit as text', { exact: true }).click();
   for (const [input, expected] of [
     ['7/2', ['3.5']],
     ['1,1\n0,1', ['1', '1']],
@@ -52,7 +62,8 @@ test('solves six matrix types and verifies the eigenvectors', async ({ page }) =
 });
 
 test('returns all eigenvalues above the old order limit and preserves input when switching views', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#eigen');
+  await page.getByText('Paste or edit as text', { exact: true }).click();
   const matrix = page.getByLabel('Square matrix', { exact: true });
   const order = 145;
   const input = Array.from({ length: order }, (_, row) =>
@@ -65,8 +76,23 @@ test('returns all eigenvalues above the old order limit and preserves input when
   await expect(values).toHaveCount(order);
   await expect(values.first()).toHaveText('144');
   await expect(values.last()).toHaveText('0');
-  await page.getByRole('button', { name: 'PCA case study' }).click();
-  await page.getByRole('button', { name: 'Matrix solver' }).click();
+  await page.locator('nav').getByText('PCA laboratory', { exact: true }).click();
+  await page.locator('nav').getByText('Matrix solver', { exact: true }).click();
   await expect(matrix).toHaveValue(input);
   await expect(values).toHaveCount(order);
+});
+
+test('edits matrix cells and order without opening the text input', async ({ page }) => {
+  await page.goto('/#eigen');
+  await page.getByLabel('Matrix order').selectOption('3');
+  await expect(page.getByLabel('Row 3 column 3')).toHaveValue('0');
+  await page.getByLabel('Row 3 column 3').fill('7');
+  await page.getByLabel('Show mathematical working').uncheck();
+  await page.getByRole('button', { name: 'Solve matrix' }).click();
+  await expect(page.getByRole('region', { name: 'Eigenvalues' }).getByRole('listitem')).toHaveText(['7', '5', '2']);
+  await expect(page.getByRole('heading', { name: 'Step-by-step solution' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear matrix' }).click();
+  await expect(page.getByLabel('Row 1 column 1')).toHaveValue('');
+  await page.getByRole('button', { name: 'Reset matrix' }).click();
+  await expect(page.getByLabel('Row 1 column 1')).toHaveValue('4');
 });

@@ -1,0 +1,80 @@
+.pca-plots,
+.pca-heatmap,
+.pca-residual-figure {
+  --plot-original: var(--data-original, #fbbf24);
+  --plot-component: var(--data-component, #a78bfa);
+  --plot-reconstruction: var(--data-reconstruction, #38bdf8);
+  --plot-error: var(--data-error, #f87171);
+}
+
+.pca-input-toolbar,
+.pca-plot-header,
+.pca-inline-control,
+.pca-motion-controls,
+.pca-table-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+}
+
+.pca-input-toolbar,
+.pca-plot-header { justify-content: space-between; }
+.pca-input-toolbar { margin-block: .75rem; }
+.pca-input-toolbar [role="group"] { display: flex; flex-wrap: wrap; gap: .25rem; }
+.pca-input-toolbar button[aria-pressed="true"] { border-color: var(--primary, var(--green)); }
+.pca-upload { position: relative; cursor: pointer; border: 1px solid var(--border); border-radius: 8px; padding: .5rem .7rem; }
+.pca-upload:focus-within { outline: 2px solid var(--primary, var(--green)); outline-offset: 2px; }
+.pca-upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pca-data-table { max-height: 18rem; border: 1px solid var(--border); border-radius: 8px; }
+.pca-data-table th,
+.pca-data-table td { padding: .25rem; }
+.pca-data-table th:first-child { padding-inline: .65rem; font-size: .85rem; }
+.pca-data-table input { box-sizing: border-box; width: 100%; min-width: 4.25rem; padding: .35rem .5rem; border-color: transparent; }
+.pca-data-table input:hover,
+.pca-data-table input:focus { border-color: var(--border); }
+.pca-data-table thead input { font-weight: 700; }
+.pca-table-pagination { margin-block: .5rem; font-size: .8rem; }
+.pca-table-pagination button { padding: .25rem .5rem; }
+
+.pca-plots { margin-top: 1rem; }
+.pca-plots article { align-self: start; }
+.pca-plot-header h3 { margin: 0; }
+.pca-plot-header label,
+.pca-inline-control { font-size: .85rem; }
+.pca-inline-control select { max-width: 100%; }
+.pca-motion-controls { margin-block: .75rem; }
+.pca-motion-controls input { max-width: 8rem; }
+.pca-scatter { width: 100%; max-width: 25rem; display: block; margin-inline: auto; }
+.plot-frame { fill: none; stroke: var(--border); }
+.plot-grid { stroke: var(--border); stroke-opacity: .72; stroke-width: .65; }
+.plot-axis { stroke: currentColor; stroke-opacity: .45; stroke-width: .8; }
+.plot-direction { stroke: var(--plot-component); stroke-width: 1.75; }
+.plot-original { fill: var(--plot-original); stroke: #7c4212; stroke-width: .6; }
+.plot-estimate { fill: var(--plot-reconstruction); stroke: #075985; stroke-width: .6; }
+.plot-score { fill: var(--plot-component); stroke: #5b21b6; stroke-width: .6; }
+.plot-residual { stroke: var(--plot-error); stroke-width: 1; }
+.plot-error-line { fill: none; stroke: var(--plot-error); stroke-width: 1.6; }
+.plot-ticks { font: 9px Inter, sans-serif; fill: currentColor; }
+.pca-axis-labels { margin: 0; text-align: center; font-size: .8rem; overflow-wrap: anywhere; }
+.pca-legend { display: flex; flex-wrap: wrap; gap: .35rem 1rem; margin-block: .75rem; padding: 0; list-style: none; font-size: .8rem; }
+.pca-legend li { display: flex; align-items: center; gap: .35rem; }
+.pca-legend span { width: .55rem; height: .55rem; }
+.legend-original { background: var(--plot-original); border: 1px solid #7c4212; border-radius: 50%; }
+.legend-estimate { background: var(--plot-reconstruction); border: 1px solid #075985; }
+.legend-component { background: var(--plot-component); border: 1px solid #5b21b6; }
+.pca-bars { margin-block: 1rem; padding: 0; list-style: none; }
+.pca-bars li { display: grid; grid-template-columns: 3.3rem minmax(1rem, 1fr) minmax(6rem, auto); align-items: center; gap: .5rem; margin-bottom: .6rem; font-size: .81rem; }
+.pca-bar-track { display: block; height: .65rem; background: var(--border); border-radius: 999px; overflow: hidden; }
+.pca-bar-track > span { display: block; height: 100%; background: var(--plot-component); opacity: .45; }
+.pca-bar-track > .retained { opacity: 1; }
+
+.pca-heatmap table { width: max-content; }
+.pca-heatmap caption { text-align: left; padding-block: .5rem; font-weight: 700; }
+.pca-heatmap td { text-align: right; }
+.pca-residual-figure { margin: .75rem 0; }
+.pca-residual-figure svg { width: 100%; max-width: 28rem; }
+.pca-dimension-flow { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .8rem; font-size: .82rem; }
+.pca-dimension-flow b { display: block; font-size: 1rem; }
+.pca-dimension-flow span:nth-child(odd) { padding: .4rem .65rem; border: 1px solid var(--border); border-radius: 8px; }

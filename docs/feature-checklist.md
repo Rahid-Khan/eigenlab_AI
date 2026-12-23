@@ -114,7 +114,7 @@ Legend: ✅ implemented and verified · ◐ implemented with stated limit · ⏳
 - ✅ PCA arrays CSV ZIP
 - ✅ Ten-slide PPTX with speaker notes
 - ✅ Exports generated from current calculation, not fixed answers
-- ✅ Ready-made default exports in `exports/`
+- ✅ Current case study report download in the AI application. The historical report is in `docs/archive/`.
 
 ## Testing and packaging
 

@@ -1,41 +1,6 @@
-.spectrum-page { min-height: 100vh; }
-
-.spectrum-header,
 .spectrum-main {
   width: min(calc(100% - 2rem), 70rem);
   margin-inline: auto;
-}
-
-.spectrum-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: .75rem 1.25rem;
-  padding-block: 1.1rem;
-  border-bottom: 1px solid var(--border);
-}
-.project-title { display: flex; align-items: center; gap: .75rem; flex: 1 1 25rem; }
-.project-title > span {
-  display: grid;
-  flex: 0 0 2.35rem;
-  height: 2.35rem;
-  place-items: center;
-  border-radius: 10px;
-  background: #143f33;
-  color: #fff;
-  font-size: 1.35rem;
-}
-.spectrum-header h1 {
-  margin: 0;
-  font-size: clamp(1rem, 2.25vw, 1.35rem);
-}
-.spectrum-header nav { display: flex; flex-wrap: wrap; gap: .4rem; }
-.spectrum-header nav button { font-size: .9rem; }
-.spectrum-header nav button[aria-current="page"] {
-  background: #deeee8;
-  border-color: #deeee8;
-  color: #07594c;
 }
 
 .spectrum-main { padding: clamp(1.7rem, 5vw, 3.5rem) 0 3rem; }
@@ -59,7 +24,7 @@
   border-radius: 16px;
   padding: clamp(1rem, 3vw, 1.5rem);
 }
-.result-panel { border-top: 3px solid var(--green); align-self: stretch; }
+.result-panel { border-top: 3px solid var(--green); }
 .result-panel > h3 { margin-bottom: .9rem; }
 .spectrum-panel > label:first-child,
 .spectrum-panel h3 { font-size: 1.15rem; font-weight: 700; }
