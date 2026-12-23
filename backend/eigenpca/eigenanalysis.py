@@ -36,8 +36,8 @@ def _sort_eigenpairs(values: np.ndarray, vectors: np.ndarray) -> tuple[np.ndarra
 def analyze_eigen(array, fractions: list[list[Fraction]] | None = None) -> EigenResult:
     A = validate_square(np.asarray(array))
     n = A.shape[0]
-    symmetric = bool(not np.iscomplexobj(A) and np.allclose(A, A.T, rtol=1e-10, atol=1e-12))
-    hermitian = bool(np.allclose(A, A.conj().T, rtol=1e-10, atol=1e-12))
+    symmetric = bool(not np.iscomplexobj(A) and np.array_equal(A, A.T))
+    hermitian = bool(np.array_equal(A, A.conj().T))
 
     if symmetric or hermitian:
         values, vectors = np.linalg.eigh(A)
@@ -71,7 +71,7 @@ def analyze_eigen(array, fractions: list[list[Fraction]] | None = None) -> Eigen
 
     exact = exact_steps(fractions)
     notes: list[str] = []
-    if symmetric:
+    if hermitian:
         notes.append("The matrix is symmetric/Hermitian, so the symmetric solver (eigh) was used and eigenvalues are real.")
     else:
         notes.append("The matrix is not symmetric, so the general solver (eig) was used; imaginary parts are preserved.")
@@ -83,7 +83,7 @@ def analyze_eigen(array, fractions: list[list[Fraction]] | None = None) -> Eigen
         notes.append("Triangular matrix: the diagonal entries are the eigenvalues.")
     if np.linalg.matrix_rank(A) < n:
         notes.append("The matrix is singular (rank below its size), so 0 is an eigenvalue.")
-    if np.any(np.abs(values.imag) > 1e-9):
+    if not np.iscomplexobj(A) and np.any(np.abs(values.imag) > 1e-9):
         notes.append("Complex eigenvalues occur in conjugate pairs for a real matrix.")
     if eigenvector_rank < n:
         notes.append(

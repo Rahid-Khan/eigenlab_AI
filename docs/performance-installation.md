@@ -23,16 +23,6 @@ Supported input sizes: parser rows 500, cols 100, cells 20000; exact symbolic
 steps up to 4x4 rational; numerical eigen tested to 100x100; PCA tested to
 5000x50. Larger inputs remain bounded by configurable limits/timeouts.
 
-## Phase 18 one-click installation (non-web)
-Windows: setup.bat checks Python/Node, creates venv, installs backend and
-frontend dependencies, builds frontend. start.bat checks installations,
-installs missing dependencies, starts FastAPI on 127.0.0.1:8000, checks
-backend health, starts frontend on 127.0.0.1:5173, opens default browser,
-shows meaningful errors. stop.bat stops local servers. start.sh provides the
-same flow on Linux/macOS. Dockerfile and docker-compose.yml provided;
-compose publishes only on 127.0.0.1. Local-only network binding by default.
+## Command-line installation
 
-Offline classroom version: after setup.bat installs dependencies and assets
-(fonts bundled locally), start.bat runs without internet; examples and
-presentation fall back to cached data if backend is unreachable.
-Windows launcher execution on Rahid's laptop remains to be verified there.
+Use the [installation commands](../INSTALLATION.md) on Windows, Linux, or macOS. After dependency installation and the frontend build, FastAPI serves the offline classroom app and its local assets on the same port. Docker is also available.

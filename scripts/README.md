@@ -1,2 +1,2 @@
 # Scripts
-Use `start.bat` on Windows or `start.sh` on Linux/macOS from the project root.
+Use the [terminal startup commands](../INSTALLATION.md) to run the project.

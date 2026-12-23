@@ -148,9 +148,7 @@ EigenLab-AI/
 ├── docs/
 ├── scripts/
 ├── tests/
-├── README.md
-├── start.bat
-└── start.sh
+└── README.md
 ```
 
 The existing verified `eigenpca` package is retained as the mathematical core,
@@ -160,17 +158,4 @@ only to satisfy folder names.
 
 ## Local operation
 
-Windows:
-
-```powershell
-.\start.bat
-```
-
-Linux/macOS:
-
-```bash
-./start.sh
-```
-
-Backend API documentation: `http://127.0.0.1:8000/docs`  
-Frontend: `http://127.0.0.1:5173`
+Run the [terminal startup commands](../INSTALLATION.md). FastAPI serves the built frontend and API from the same port. Open the [app](http://127.0.0.1:8010/) or the [API documentation](http://127.0.0.1:8010/api/docs).

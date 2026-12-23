@@ -1,41 +1,36 @@
-# EigenLab AI
+# Eigenvalues and Eigenvectors and Their Applications
 
-Group 5 · Linear Algebra · BS Computer Science (AI)
+An algebra project on principal component analysis (PCA). The matrix solver computes and verifies eigenpairs. The case study uses PCA to extract features and compress paired vibration-sensor readings from a machine.
 
-Solve a square matrix, follow the derivation and use principal component analysis (PCA) to compress sensor readings. The app opens with a solved example. Expand a step to inspect the calculations.
+## Run locally
 
-## Start locally
+Install Python 3.12 and Node.js LTS. Run these commands in PowerShell from the project root. The first four commands install dependencies and build the interface.
 
-Install Python 3.12 and a current Node.js LTS release with npm. The first installation needs internet access.
-
-- On Windows, run `setup.bat` once, then `start.bat`.
-- On Linux or macOS, run `bash start.sh`.
-- With Docker, use `docker compose up --build`. See [installation](INSTALLATION.md) for details.
-
-Open [EigenLab](http://127.0.0.1:5173). The React frontend uses a local FastAPI service on port 8000.
-
-## Try two problems
-
-1. In **Eigenvalue Solver**, the rows (4, 2) and (1, 3) give the characteristic polynomial λ² − 7λ + 10. Its roots are 5 and 2. Open **Solve for the eigenvectors** to see why (2, 1) and (−1, 1) work. Unit vectors may have opposite signs.
-2. In **PCA Laboratory**, four synthetic vibration readings give eigenvalues 6 and 2/3. One component retains 90% of the variance with a mean squared reconstruction error of 0.25. Select two components manually and run PCA again to see the error approach zero.
-
-[User guide](USER_GUIDE.md) · [Presentation](PRESENTATION_GUIDE.md) · [Mathematics](MATHEMATICS.md) · [Limitations](LIMITATIONS.md) · [Viva practice](VIVA_QUESTIONS.md)
-
-## Development
-
-Run backend tests from the backend folder with the project environment activated. Install pytest and httpx if needed.
-
-```sh
-python -m pytest -q
+```powershell
+py -3.12 -m venv backend/.venv
+.\backend\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run build
+.\backend\.venv\Scripts\python.exe -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8010
 ```
 
-Run frontend checks from the frontend folder. Start the local servers first on Windows.
+Open [the local app](http://127.0.0.1:8010/). To start it again, run only the last command. Press **Ctrl+C** to stop it. [macOS, Linux, Docker, and development commands](INSTALLATION.md)
 
-```sh
-npm ci
-npm run build
-npx playwright install chromium
-npm run test:e2e
+## Demonstrate the project
+
+1. Use **Matrix solver** to enter a real or complex square matrix. Eigenvalues repeat according to algebraic multiplicity. Selecting an eigenvalue displays its unit right eigenvector and relative residual when vectors are enabled. Uncheck **Include eigenvectors** when only the full spectrum is needed.
+2. Use **PCA case study** to compare one or two scores per vibration window. With one component, the eight-window sample retains 96.4% of the variance and stores 12 values instead of 16, including the PCA model. The reconstruction MSE is 0.25 (mm/s)². The app includes the hand calculation, NumPy implementation, and verification.
+3. Execute the same Python code shown in the app from the project root.
+
+```powershell
+backend\.venv\Scripts\python.exe frontend\src\lessons\vibration_pca.py
+backend\.venv\Scripts\python.exe frontend\src\lessons\vibration_pca.py --components 2
 ```
 
-See the [API](API.md) and [architecture](ARCHITECTURE.md) for implementation details.
+On Linux or macOS, use `backend/.venv/bin/python frontend/src/lessons/vibration_pca.py` with the same options.
+
+[User guide](USER_GUIDE.md) · [Limits](LIMITATIONS.md) · [API](API.md)
+
+## Development checks
+
+Install `backend/requirements-dev.txt` for the backend checks. Run `python -m pytest -q` from `backend` with the project environment active. From `frontend`, run `npm run build`, `npx playwright install chromium`, then `npm run test:e2e`. To use installed Microsoft Edge instead of downloading Chromium, set `EIGENLAB_BROWSER_CHANNEL=msedge` before the browser tests.

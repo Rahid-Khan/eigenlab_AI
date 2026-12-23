@@ -147,7 +147,7 @@ Legend: ✅ implemented and verified · ◐ implemented with stated limit · ⏳
 - ✅ Centralized calculation record shared by outputs
 - ✅ Backend app/api/core/engines/services/schemas structure
 - ✅ Frontend components/hooks/services/store/types structure
-- ✅ Datasets, examples, scripts, tests, start.bat and start.sh
+- ✅ Datasets, examples, scripts, tests, and terminal startup commands
 - ✅ Playwright browser test suite
 - ✅ Local operation without paid APIs or cloud AI after installation
 
@@ -257,7 +257,7 @@ Legend: ✅ implemented and verified · ◐ implemented with stated limit · ⏳
 
 - ✅ Debounce, cancellation, stale-response guard, limits, error boundary, offline cache
 - ✅ Measured benchmark and supported sizes documented
-- ✅ setup.bat, start.bat, stop.bat, start.sh, Dockerfile, docker-compose.yml, local-only
+- ✅ Terminal installation and startup, Dockerfile, docker-compose.yml, and local-only binding
 
 ## Phases 19-20 final delivery
 

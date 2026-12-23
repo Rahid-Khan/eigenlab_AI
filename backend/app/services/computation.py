@@ -7,12 +7,14 @@ starting values that the user can edit.
 from __future__ import annotations
 
 import base64
+import csv
 from typing import Any
 
 import numpy as np
 import sympy as sp
 
 from eigenpca import InputError, analyze_eigen, analyze_pca, identify_properties, matrix_tools, parse_matrix_text
+from eigenpca.validation import fractions_to_array, parse_token
 from app.core.exceptions import bad_request as _bad_request
 from app.engines.eigen_modes import solving_method, sparse_subset
 from app.engines.verification_engine import verify_eigen, verify_pca
@@ -141,8 +143,8 @@ def compute_eigen(request: MatrixRequest) -> dict[str, Any]:
     mode = request.mode if request.mode in {"educational", "performance"} else "educational"
     n = result.matrix.shape[0]
     sparse_result = None
-    if mode == "performance" and not np.iscomplexobj(result.matrix):
-        sparse_result = sparse_subset(result.matrix, request.sparse_k or min(6, max(1, n - 2)))
+    if mode == "performance" and request.sparse_k is not None and not np.iscomplexobj(result.matrix):
+        sparse_result = sparse_subset(result.matrix, request.sparse_k)
     eigenvalues = result.eigenvalues
     eigenvectors = result.eigenvectors
     residuals = result.residuals
@@ -321,12 +323,16 @@ def compute_eigen(request: MatrixRequest) -> dict[str, Any]:
 
 def _preprocess_dataset(request: PCARequest):
     """Feature selection + explicit missing-value handling + dataset profile."""
-    lines = [line for line in request.text.strip().splitlines() if line.strip()]
+    lines = [line for line in request.text.removeprefix("\ufeff").splitlines() if line.strip()]
     rows = []
-    for line in lines:
-        cleaned = line.strip().strip("[]")
-        parts = [part.strip() for part in cleaned.replace("\t", ",").replace(";", ",").split(",")] if "," in cleaned or "\t" in cleaned or ";" in cleaned else cleaned.split()
-        rows.append(parts)
+    for index, line in enumerate(lines, start=1):
+        cleaned = line.strip(" ").strip("[]")
+        delimiter = next((character for character in ",\t;" if character in cleaned), None)
+        try:
+            parts = next(csv.reader([cleaned], delimiter=delimiter, skipinitialspace=True, strict=True)) if delimiter else cleaned.split()
+        except csv.Error as exc:
+            raise InputError(f"Invalid delimited input at row {index}: {exc}.") from exc
+        rows.append([part.strip() for part in parts])
     if not rows:
         raise InputError("Enter at least one dataset row.")
     width = max(len(row) for row in rows)
@@ -341,18 +347,33 @@ def _preprocess_dataset(request: PCARequest):
         raise InputError(f"Missing cell value(s) at {missing[:5]}. Choose drop rows or mean imputation explicitly; values are never silently imputed.")
     if missing and strategy == "drop_rows":
         rows = [row for row in rows if all(cell != "" and cell.lower() not in {"na", "nan", "null", "?"} for cell in row)]
-    text = "\n".join(", ".join(row) for row in rows)
-    array, _fractions = parse_matrix_text(text) if not (missing and strategy == "mean_impute") else (None, None)
     if missing and strategy == "mean_impute":
         numeric = []
-        for row in rows:
-            numeric.append([np.nan if cell == "" or cell.lower() in {"na", "nan", "null", "?"} else float(parse_matrix_text(cell)[0][0, 0]) for cell in row])
+        missing_positions = set(missing)
+        for i, row in enumerate(rows, start=1):
+            values = []
+            for j, cell in enumerate(row, start=1):
+                if (i, j) in missing_positions:
+                    values.append(np.nan)
+                    continue
+                value = complex(parse_token(cell, f"row {i}, column {j}"))
+                if value.imag:
+                    raise InputError("PCA needs real-valued observations.")
+                values.append(value.real)
+            numeric.append(values)
         array = np.array(numeric, dtype=float)
+        if np.isnan(array).all(axis=0).any():
+            raise InputError("A selected feature is entirely missing. Provide a value or remove the feature.")
         means = np.nanmean(array, axis=0)
-        if np.isnan(means).any():
-            raise InputError("A selected feature is entirely missing; mean imputation is impossible.")
         inds = np.where(np.isnan(array))
         array[inds] = np.take(means, inds[1])
+    else:
+        if not rows:
+            raise InputError("Enter at least one dataset row.")
+        array = fractions_to_array([
+            [parse_token(cell, f"row {i}, column {j}") for j, cell in enumerate(row, start=1)]
+            for i, row in enumerate(rows, start=1)
+        ])
     if np.iscomplexobj(array):
         raise InputError("PCA needs real-valued observations.")
     duplicates = len(array) - len({tuple(row) for row in np.round(array, 12)})
@@ -361,7 +382,7 @@ def _preprocess_dataset(request: PCARequest):
         "missing_cells": [list(cell) for cell in missing],
         "missing_strategy": strategy,
         "duplicate_rows": int(duplicates),
-        "constant_features": [int(j) for j in range(array.shape[1]) if np.allclose(array[:, j], array[0, j])],
+        "constant_features": [j for j in range(array.shape[1]) if np.all(array[:, j] == array[0, j])],
         "descriptive_statistics": [
             {"feature_index": j, "mean": float(array[:, j].mean()), "sd": float(array[:, j].std(ddof=1)) if len(array) > 1 else 0.0,
              "min": float(array[:, j].min()), "median": float(np.median(array[:, j])), "max": float(array[:, j].max())}
@@ -373,7 +394,7 @@ def _preprocess_dataset(request: PCARequest):
     }
     return array, selected, profile
 
-def compute_pca(request: PCARequest) -> dict[str, Any]:
+def compute_pca(request: PCARequest, *, include_exports: bool = True) -> dict[str, Any]:
     try:
         array, selected, profile = _preprocess_dataset(request)
         d = array.shape[1]
@@ -456,10 +477,6 @@ def compute_pca(request: PCARequest) -> dict[str, Any]:
                 "note": "Feature reduction, retained variance and storage savings are different quantities.",
             },
         },
-        "report_markdown": pca_report_markdown(result, names, request.units),
-        "report_pdf_base64": base64.b64encode(pca_pdf_report(result, names, request.units)).decode("ascii"),
-        "presentation_pptx_base64": base64.b64encode(presentation_pptx(result, names)).decode("ascii"),
-        "arrays_zip_base64": base64.b64encode(pca_arrays_zip(result, names)).decode("ascii"),
     }
 
     verification = {
@@ -468,6 +485,14 @@ def compute_pca(request: PCARequest) -> dict[str, Any]:
         "eigen_residual": result.eigen_residual,
     }
     payload["checks"] = verification
+    if not include_exports:
+        return payload
+    payload.update(
+        report_markdown=pca_report_markdown(result, names, request.units),
+        report_pdf_base64=base64.b64encode(pca_pdf_report(result, names, request.units)).decode("ascii"),
+        presentation_pptx_base64=base64.b64encode(presentation_pptx(result, names)).decode("ascii"),
+        arrays_zip_base64=base64.b64encode(pca_arrays_zip(result, names)).decode("ascii"),
+    )
     record = create_record(
         "pca", request.model_dump(), {k: v for k, v in payload.items() if not k.endswith("_base64")}, verification,
         pca_explanation(payload),

@@ -38,7 +38,7 @@ def _free_variables(n: int, pivots: tuple[int, ...]) -> tuple[str, ...]:
     return tuple(name for i, name in enumerate(names) if i not in pivots)
 
 
-def exact_steps(fractions: list[list[Fraction]] | None) -> ExactSteps:
+def exact_steps(fractions: list[list[Fraction]] | None, *, simple_roots: bool = False) -> ExactSteps:
     """Return exact steps when the input is small enough to show honestly."""
     if not fractions:
         return ExactSteps(False, "Exact steps need the original typed values; using the numerical solver.")
@@ -61,7 +61,7 @@ def exact_steps(fractions: list[list[Fraction]] | None) -> ExactSteps:
     characteristic = sp.expand((matrix - lam * sp.eye(n)).det())
     factored = sp.factor(characteristic)
 
-    roots = sp.roots(characteristic, lam, multiple=False)
+    roots = sp.roots(characteristic, lam, multiple=False, cubics=not simple_roots, quartics=not simple_roots)
     # sp.roots can return an empty dict when roots have no closed form it can
     # present usefully.  In that case keep the polynomial and fall back for roots.
     if not roots or sum(roots.values()) != n:

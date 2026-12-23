@@ -1,7 +1,149 @@
 from fastapi.testclient import TestClient
+import numpy as np
+import pytest
 from main import app
 
 client = TestClient(app)
+
+
+@pytest.mark.parametrize(("matrix", "expected"), [
+    ("1/2", [0.5]),
+    ("0,0\n0,0", [0, 0]),
+    ("2,1\n1,2", [3, 1]),
+    ("4,2\n1,3", [5, 2]),
+    ("1,2\n2,4", [5, 0]),
+    ("1,1\n0,1", [1, 1]),
+    ("[0 -1; 1 0]", [1j, -1j]),
+    ("[[2, i],\n [-i, 2]]", [3, 1]),
+    ("1+2i,0\n3,-i", [1 + 2j, -1j]),
+    ("0,-1e-13\n1e-13,0", [1e-13j, -1e-13j]),
+    ("4 2; 1 3", [5, 2]),
+    ("4 2;\n1 3", [5, 2]),
+    ("1, −2\n2, 1", [1 + 2j, 1 - 2j]),
+    ('\ufeff"4","2"\r\n"1","3"', [5, 2]),
+    ("[ [4 2]\n [1 3] ]", [5, 2]),
+    ("1e290,0\n0,2e-290", [1e290, 2e-290]),
+    ("1e14+2i,0\n0,-i", [1e14 + 2j, -1j]),
+])
+def test_full_spectrum(matrix, expected):
+    response = client.post('/api/eigenvalues', json={'text': matrix})
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data['order'] == len(expected)
+    values = [complex(z['real'], z['imaginary']) for z in data['eigenvalues']]
+    assert values == pytest.approx(expected, rel=1e-12, abs=0)
+
+
+def test_full_spectrum_above_classroom_limits():
+    order = 160
+    matrix = '\n'.join(','.join(str(row) if row == col else '0' for col in range(order)) for row in range(order))
+    response = client.post('/api/eigenvalues', json={'text': matrix})
+    assert response.status_code == 200
+    assert [z['real'] for z in response.json()['eigenvalues']] == list(reversed(range(order)))
+
+
+@pytest.mark.parametrize("matrix", [
+    "1,2,3\n4,5,6", "1,2\n3", "1e99999999", "1e309", "1e-400", "NaN",
+    "1,\n2,3", "1\t\n2\t3", "[1,2\n3,4",
+    "1e308,1e308\n1e308,1e308",
+])
+def test_full_spectrum_rejects_invalid_matrices(matrix):
+    response = client.post('/api/eigenvalues', json={'text': matrix})
+    assert response.status_code == 422
+    assert response.json()['detail']
+
+
+@pytest.mark.parametrize("matrix", [
+    np.array([[0]]),
+    np.array([[1, 1], [0, 1]]),
+    np.array([[1, -2], [2, 1]]),
+    np.array([[2, 1j], [-1j, 2]]),
+    np.array([[1 + 2j, 3], [1j, -2j]]),
+    np.array([[1e290, 1e290], [1e290, -1e290]]),
+    np.roll(np.eye(31), 1, axis=0),
+])
+def test_full_spectrum_returns_aligned_right_eigenvectors(matrix):
+    text = '\n'.join(','.join(str(entry) for entry in row) for row in matrix)
+    response = client.post('/api/eigenvalues', json={'text': text, 'include_vectors': True})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    values = [complex(z['real'], z['imaginary']) for z in result['eigenvalues']]
+    vectors = result['eigenvectors']
+    assert len(values) == len(vectors) == len(matrix)
+    scale = max(np.max(np.abs(matrix)), 1)
+    for value, item in zip(values, vectors):
+        vector = np.array([complex(z['real'], z['imaginary']) for z in item['entries']])
+        assert np.linalg.norm(vector) == pytest.approx(1)
+        assert item['relative_residual'] < 1e-12
+        np.testing.assert_allclose((matrix / scale) @ vector, (value / scale) * vector, atol=1e-12)
+    assert sum(z / scale for z in values) == pytest.approx(np.trace(matrix / scale), abs=1e-12)
+
+
+def test_vibration_case_study_both_component_counts():
+    for k, retained, mse, stored in [(1, 90, .25, 8), (2, 100, 0, 14)]:
+        response = client.get(f'/api/demos/vibration?k={k}')
+        assert response.status_code == 200
+        result = response.json()
+        assert result['retained_percent'] == pytest.approx(retained)
+        assert result['mse'] == pytest.approx(mse, abs=1e-14)
+        assert result['stored_values'] == stored
+        assert all(result['checks'].values())
+        assert np.asarray(result['scores']).shape == (4, k)
+    assert client.get('/api/demos/vibration?k=3').status_code == 422
+
+
+def test_eigen_working_shows_factors_row_operations_and_exact_verification():
+    response = client.post('/api/eigenvalues', json={
+        'text': '4,2\n1,3', 'include_vectors': True, 'include_working': True,
+    })
+    assert response.status_code == 200, response.text
+    work = response.json()['working']
+    exact = work['exact']
+    assert exact['expansion'] == '(4 − λ)(3 − λ) − (2)(1)'
+    assert exact['factored'] == '(λ - 5)*(λ - 2)'
+    root = next(root for root in exact['roots'] if root['value'] == '5')
+    assert root['operations'][-1]['matrix'] == root['rref']
+    assert root['free_variables'] == ['x2']
+    assert root['basis'][0] == {'vector': ['2', '1'], 'product': ['10', '5'], 'norm': 'sqrt(5)'}
+    assert len(work['verification']) == 2
+
+
+def test_numerical_working_and_pca_intermediate_results():
+    result = client.post('/api/eigenvalues', json={
+        'text': '1+i,2\n3,-i', 'include_vectors': True, 'include_working': True,
+    }).json()
+    assert result['working']['exact'] is None
+    assert result['working']['schur'] is not None
+
+    response = client.post('/api/pca/working', json={
+        'text': '1,2\n2,1\n4,5\n5,4', 'target_percent': 95,
+    })
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data['k'] == 2
+    assert data['mean'] == [3, 3]
+    assert data['pipeline']['sum_of_products'] == [[10, 8], [8, 10]]
+    assert np.asarray(data['reconstruction']) == pytest.approx(np.asarray(data['observations']))
+    assert 'report_pdf_base64' not in data
+    assert client.post('/api/pca/working', json={'text': '1,2\n2,2', 'standardize': True}).status_code == 422
+
+
+def test_pca_accepts_quoted_csv_and_small_nonconstant_features():
+    response = client.post('/api/pca/working', json={
+        'text': '\ufeff"1e-10","1"\n"2e-10","2"\n"3e-10","3"',
+        'standardize': True,
+        'k': 1,
+    })
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data['retained_percent'] == pytest.approx(100)
+    assert data['dataset_profile']['constant_features'] == []
+    invalid = client.post('/api/pca/working', json={
+        'text': '1,?\n2,i', 'missing_strategy': 'mean_impute',
+    })
+    assert invalid.status_code == 422
+    assert 'real-valued' in invalid.json()['detail']
+
 
 def test_health():
     response = client.get('/api/health')
@@ -101,6 +243,9 @@ def test_phase4_performance_sparse_subset():
     assert data['sparse_subset_used'] is True
     assert len(data['eigenvalues']) == 3
     assert data['exact']['available'] is False
+    full = client.post('/api/eigen', json={'text': '\n'.join(rows), 'mode': 'performance'}).json()
+    assert full['sparse_subset_used'] is False
+    assert len(full['eigenvalues']) == n
 
 def test_phase5_eigenvector_steps_default_matrix():
     data = client.post('/api/eigen', json={'text': '4,2\n1,3'}).json()

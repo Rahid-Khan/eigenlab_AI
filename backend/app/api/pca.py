@@ -5,3 +5,8 @@ router = APIRouter(tags=["pca"])
 @router.post("/pca")
 def pca(request: PCARequest):
     return compute_pca(request)
+
+
+@router.post("/pca/working")
+def pca_working(request: PCARequest):
+    return compute_pca(request, include_exports=False)

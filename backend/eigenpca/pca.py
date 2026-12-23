@@ -61,7 +61,7 @@ def choose_k(shares: np.ndarray, target: float) -> int:
 
 
 def analyze_pca(array, k: int | None = None, target: float = 0.90, standardize: bool = False) -> PCAResult:
-    data = validate_observations(np.asarray(array, dtype=float))
+    data = validate_observations(array)
     n, d = data.shape
     if k is not None and not (1 <= int(k) <= d):
         raise InputError(f"k must be between 1 and the number of features ({d}).")
@@ -70,7 +70,7 @@ def analyze_pca(array, k: int | None = None, target: float = 0.90, standardize: 
 
     mean = data.mean(axis=0)
     sample_sd = data.std(axis=0, ddof=1)
-    constant = np.isclose(sample_sd, 0)
+    constant = sample_sd == 0
     if standardize and np.any(constant):
         cols = ", ".join(str(i + 1) for i in np.where(constant)[0])
         raise InputError(

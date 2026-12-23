@@ -11,16 +11,20 @@ from sklearn.preprocessing import StandardScaler
 from eigenpca import analyze_pca
 from app.services.calculation_record import create_record
 
-def vibration_demo() -> dict:
-    result = analyze_pca(np.array([[1,2],[2,1],[4,5],[5,4]], dtype=float), k=1)
+def vibration_demo(k: int = 1) -> dict:
+    result = analyze_pca(np.array([[1, 2], [2, 1], [4, 5], [5, 4]], dtype=float), k=k)
     payload = {
         "dataset": [[1,2],[2,1],[4,5],[5,4]], "mean": result.mean.tolist(),
         "covariance": result.covariance.tolist(), "eigenvalues": result.eigenvalues.tolist(),
         "explained_variance_percent": (result.shares*100).tolist(),
         "reconstruction": result.reconstruction.tolist(), "mse": result.mse,
+        "k": result.k, "components": result.components.T.tolist(),
+        "scores": result.scores.tolist(), "retained_percent": result.retained_share * 100,
+        "stored_values": result.n * result.k + result.d * result.k + result.d,
+        "checks": result.checks,
         "note": "Synthetic classroom data; retained variance is not fault-detection accuracy.",
     }
-    record = create_record("demo_vibration", {}, payload, result.checks, [payload["note"]], ["visualization"])
+    record = create_record("demo_vibration", {"k": k}, payload, result.checks, [payload["note"]], ["visualization"])
     return {**payload, "calculation_record": record.model_dump()}
 
 def image_demo(channels: list, k: int, mode: str) -> dict:

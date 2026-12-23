@@ -1,23 +1,38 @@
 # Installation
 
-## Windows (one click)
-1. Install Python 3.12 and Node.js LTS.
-2. Run `setup.bat` once (checks Python/Node, creates venv, installs backend + frontend dependencies, builds frontend).
-3. Run `start.bat` — starts FastAPI on 127.0.0.1:8000, checks health, starts frontend on 127.0.0.1:5173, opens browser.
-4. Run `stop.bat` to stop local servers.
-After setup, the classroom version runs offline.
+## Windows
+
+Use the [PowerShell commands in the README](README.md#run-locally) from the project root.
 
 ## Linux / macOS
+
+Install Python 3.12 and Node.js LTS, then run these commands from the project root.
+
 ```bash
-./start.sh
+python3.12 -m venv backend/.venv
+backend/.venv/bin/python -m pip install -r backend/requirements.txt
+npm --prefix frontend ci
+npm --prefix frontend run build
+backend/.venv/bin/python -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8010
 ```
 
-## Manual
-```bash
-cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 8000
-cd ../frontend && npm install && npm run dev -- --host 127.0.0.1 --port 5173
+Open [the local app](http://127.0.0.1:8010/). Run the last command for subsequent sessions and press **Ctrl+C** to stop the server. Rebuild the frontend after changing its source. The built app runs offline after dependency installation.
+
+## Development with live reload
+
+After installing dependencies, use two terminals in the project root. Start the API in the first terminal.
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload
 ```
+
+On Linux or macOS use `backend/.venv/bin/python` in the API command. Start Vite in the second terminal.
+
+```bash
+npm --prefix frontend run dev
+```
+
+Open [Vite](http://127.0.0.1:5173/). On Windows PowerShell, `npm.cmd` also runs the npm command.
 
 ## Docker
 ```bash

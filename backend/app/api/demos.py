@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 from app.services.demo_service import digits_demo, image_demo, iris_ml_demo, vibration_demo
 
@@ -10,8 +10,8 @@ class ImageDemoRequest(BaseModel):
     mode: str = "grayscale"
 
 @router.get("/demos/vibration")
-def vibration():
-    return vibration_demo()
+def vibration(k: int = Query(1, ge=1, le=2)):
+    return vibration_demo(k)
 
 @router.post("/demos/image")
 def image(request: ImageDemoRequest):

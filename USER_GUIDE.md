@@ -1,22 +1,19 @@
-# Using EigenLab AI
+# User guide
 
-## Solve a matrix
+## Matrix solver
 
-Choose **Matrix order** in **Eigenvalue Solver** to resize both dimensions together. Select the 3 × 3 or 5 × 5 example to try a larger matrix. Use **Paste or import** for a spreadsheet, or **Edit or generate** for common matrix types. Change precision or choose a numerical calculation in **Calculation settings**. Click **Solve eigenproblem** after editing.
+Enter one row per line. You can use comma-separated rows, spaces, tabs, or bracket notation such as `[4 2; 1 3]`. The solver accepts fractions and entries such as `2+3i`, as well as pasted CSV without headers. Every row must have the same length, and the number of rows must equal the number of columns.
 
-Read each eigenvalue alongside its unit vector and relative residual. The residual measures how closely Av equals λv. A repeated eigenvalue can have fewer independent vectors than its multiplicity. Check **Basis and diagonalization** before using the vectors as a basis.
+Select **Solve matrix**. For the default matrix, the eigenvalues are 5 and 2. Select an eigenvalue to inspect its unit eigenvector and the relative residual. The app reports numerical eigenpairs. A small residual verifies that the displayed eigenvector approximately satisfies Av = λv. A repeated eigenvalue can have fewer independent eigenvectors than its multiplicity.
 
-Follow the numbered derivation, open **Guided walkthrough** for playback, or use **Matrix Laboratory** to visualize a transformation. Exact steps depend on the [supported input](LIMITATIONS.md).
+Open **Step-by-step solution** below the results. Small rational matrices show the exact characteristic polynomial and any roots available through the bounded symbolic calculation. Expand an exact root to see the elementary row operations, free variables, and eigenspace basis. For other inputs, the walkthrough explains the numerical method and checks the selected eigenpair. For larger matrices, the verification tables preview the first eight entries while the residual checks the complete pair.
 
-## Analyze data
+Uncheck **Include eigenvectors** for large matrices when you need only the eigenvalues. There is no preset order limit.
 
-In **PCA Laboratory**, enter one observation per row and one feature per column. **Datasets and feature settings** contains the built-in datasets, feature selection, units and missing-value options. Adjust the variance target or choose the number of components manually. Click **Run PCA**.
+## PCA case study
 
-Compare the retained variance with the reconstruction error. Expand the numbered sections for intermediate matrices, scores and checks. Use **Download results** for this dataset. **Reports** generates the separate classroom vibration example.
+Open **PCA case study** and select **Run PCA** on the preloaded eight-window vibration sample. Compare one and two components by changing the component count and running again. The results show retained variance, reconstruction error, and storage including the PCA model.
 
-## Explore and present
+Paste your own observations in the same workspace. **PCA options** contains variance-target selection and standardization. Expand any section under **Step-by-step PCA** to see the intermediate calculations. Open the principal-components section and select **Work through covariance eigenpairs** to load the covariance matrix into the solver.
 
-- **AI Applications** shows one demonstration at a time. Choose vibration, image compression, Iris classification or handwritten digits.
-- **Presentation Mode** starts the [ten-slide case study](PRESENTATION_GUIDE.md).
-- **Theory and Formulas** explains the mathematics.
-- **Calculation History** lists recent runs. Save your results before leaving the solver.
+Expand **Hand calculation and Python** to see the worked one-component example and its NumPy implementation. Run the code locally using the command in the [README](README.md).

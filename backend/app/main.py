@@ -1,5 +1,8 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from app.api import datasets, demos, eigen, matrix, pca, phase13, reports
 from app.core.config import settings
 
@@ -17,3 +20,7 @@ def health():
 
 for module in (eigen, pca, matrix, datasets, reports, demos, phase13):
     app.include_router(module.router, prefix="/api")
+
+frontend = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if (frontend / "index.html").is_file():
+    app.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")
