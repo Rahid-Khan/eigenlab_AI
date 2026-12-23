@@ -14,7 +14,7 @@ type Eigenvector = { entries: Complex[]; relative_residual: number };
 type Spectrum = { order: number; eigenvalues: Complex[]; eigenvectors?: Eigenvector[]; working?: EigenWork; matrix_2d?: number[][] };
 
 function format({ real, imaginary }: Complex) {
-  const number = (value: number) => Number(value.toPrecision(15)).toString();
+  const number = (value: number) => Number(value.toPrecision(8)).toString();
   if (!imaginary) return number(real);
   const magnitude = Math.abs(imaginary);
   const term = (magnitude === 1 ? '' : number(magnitude)) + 'i';
