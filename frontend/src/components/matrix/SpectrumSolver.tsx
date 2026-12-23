@@ -131,7 +131,6 @@ export default function SpectrumSolver({ initialMatrix = defaultMatrix }: { init
                     </select>
                   </label>
                   <p className="vector-entries">({vector.entries.map(format).join(', ')})</p>
-                  <p>Relative residual for Av = λv{' '}<strong>{vector.relative_residual.toExponential(2)}</strong></p>
                 </section>
               )}
             </>
