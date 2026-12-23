@@ -158,7 +158,6 @@ export default function MatrixTransform({ matrix, directions, selectedDirection,
           }}>Reset transformation</button>
         </div>
         <p>{explanation}</p>
-        <p className="muted">The slider applies Aₜ = (1 − t)I + tA. The graph uses equal scale on both axes.</p>
       </div>
     </section>
   );
