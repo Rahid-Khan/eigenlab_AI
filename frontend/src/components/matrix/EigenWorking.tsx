@@ -142,7 +142,7 @@ export default function EigenWorking({ working, selected, eigenvalue, vectors }:
         title: 'Check the eigenpair',
         content: <>
           {root && root.basis.map((basis, i) => <p className="step-callout" key={i}>
-            For λ = {root.value} and v = ({basis.vector.map(pretty).join(', ')}), multiplying gives Av = ({basis.product.join(', ')}) = λv.
+            For λ = {pretty(root.value)} and v = ({basis.vector.map(pretty).join(', ')}), multiplying gives Av = ({basis.product.map(pretty).join(', ')}) = λv.
           </p>)}
           {pair && <details open={!root}>
             <summary>Numerical check for λ ≈ {eigenvalue}</summary>
