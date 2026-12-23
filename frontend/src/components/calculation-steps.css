@@ -41,3 +41,9 @@
   .calculation-step-content { border-inline-start: 0; padding-inline-start: 0; }
   .calculation-step-controls button { font-size: .85rem; }
 }
+
+/* Standard result cards */
+.step-matrices > div { background: var(--elevated); border: 1px solid var(--border); border-radius: .6rem; padding: .8rem 1rem; }
+.step-matrices strong { display: block; margin-bottom: .45rem; font-size: .92rem; letter-spacing: .01em; }
+.step-callout { font-size: 1.02rem; line-height: 1.55; }
+.working-panel select { padding: .35rem .5rem; border: 1px solid var(--border); border-radius: .45rem; background: var(--surface, transparent); font: inherit; }
