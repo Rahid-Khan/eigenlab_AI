@@ -2,12 +2,14 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.api import datasets, demos, eigen, matrix, pca, phase13, reports
 from app.core.config import settings
 
 app = FastAPI(title="EigenLab AI API", description=settings.subtitle, version="2.0.0",
               docs_url="/api/docs", openapi_url="/api/openapi.json")
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                    allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
 
