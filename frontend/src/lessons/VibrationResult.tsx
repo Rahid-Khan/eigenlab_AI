@@ -3,7 +3,7 @@ import { postJson } from '../services/api';
 import { vibrationSample } from './vibrationSample';
 import type { PcaResult } from './PcaWorking';
 
-export const displayNumber = (value: number) => Number(value.toPrecision(5)).toString();
+export const displayNumber = (value: number) => Math.abs(value) < 1e-12 ? '0' : Number(value.toPrecision(5)).toString();
 
 export function useVibrationResult(k: number) {
   const [success, setSuccess] = useState<{ k: number; data: PcaResult }>();
