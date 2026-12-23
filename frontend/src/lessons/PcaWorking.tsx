@@ -51,7 +51,7 @@ export type PcaResult = {
 const sampleNames = ['Sensor 1', 'Sensor 2'];
 const sampleRows = serializeObservations(readObservations(vibrationSample));
 type Selection = 'manual' | 'variance';
-const fmt = (value: number) => Number(value.toPrecision(8)).toString();
+const fmt = (value: number) => Math.abs(value) < 1e-12 ? '0' : Number(value.toPrecision(8)).toString();
 
 export default function PcaWorking({ onInspectCovariance, sampleComponents }: {
   onInspectCovariance: (matrix: Matrix) => void;
