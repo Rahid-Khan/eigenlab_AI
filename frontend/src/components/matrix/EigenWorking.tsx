@@ -86,7 +86,7 @@ export default function EigenWorking({ working, selected, eigenvalue, vectors }:
       shortTitle: 'Eigenvalues',
       title: 'Find the eigenvalues',
       content: exact ? <>
-        {exact.expansion && <p>For this 2 × 2 matrix, multiply along the diagonals and subtract. <code>{exact.expansion} = 0</code>.</p>}
+        {exact.expansion && <p>For this 2 × 2 matrix, multiply along the diagonals and subtract. <code>{exact.expansion} = 0</code></p>}
         {exact.cofactors.length > 0 && <details>
           <summary>See first-row cofactor expansion</summary>
           <WorkingMatrix label="Column, sign, entry, minor determinant"
