@@ -1,4 +1,5 @@
 .pca-plots,
+.variance-panel,
 .pca-heatmap,
 .pca-residual-figure {
   --plot-original: var(--data-original, #fbbf24);
@@ -28,6 +29,9 @@
 .pca-upload:focus-within { outline: 2px solid var(--primary, var(--green)); outline-offset: 2px; }
 .pca-upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .pca-data-table { max-height: 18rem; border: 1px solid var(--border); border-radius: 8px; }
+.pca-preparation-columns { max-height: 15rem; border: 1px solid var(--border); border-radius: 8px; }
+.pca-preparation-columns th { overflow-wrap: anywhere; text-align: left; }
+.pca-preparation-columns select { width: 100%; min-width: 7rem; font-size: .85rem; }
 .pca-data-table th,
 .pca-data-table td { padding: .25rem; }
 .pca-data-table th:first-child { padding-inline: .65rem; font-size: .85rem; }
@@ -39,7 +43,10 @@
 .pca-table-pagination button { padding: .25rem .5rem; }
 
 .pca-plots { margin-top: 1rem; }
-.pca-plots article { align-self: start; }
+.pca-result-stack { min-width: 0; display: grid; gap: 1rem; }
+.pca-geometry-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: center; gap: clamp(.75rem, 3vw, 1.75rem); }
+.pca-chart-controls { padding: .8rem 1rem; border: 1px solid var(--border); border-radius: 10px; background: var(--background); }
+.pca-chart-controls > :last-child { margin-bottom: 0; }
 .geometry-panel { min-width: 0; }
 .pca-view-controls, .pca-component-control { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
 .pca-component-control input[type="range"] { width: min(8rem, 100%); }
@@ -99,3 +106,7 @@
 .pca-dimension-flow { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block: .8rem; font-size: .82rem; }
 .pca-dimension-flow b { display: block; font-size: 1rem; }
 .pca-dimension-flow span:nth-child(odd) { padding: .4rem .65rem; border: 1px solid var(--border); border-radius: 8px; }
+
+@media (max-width: 650px) {
+  .pca-geometry-layout { grid-template-columns: minmax(0, 1fr); }
+}

@@ -20,6 +20,7 @@ export default function App() {
   const [view, setView] = useState(currentView);
   const [visited, setVisited] = useState(() => new Set([currentView()]));
   const [transfer, setTransfer] = useState<{ text: string; revision: number }>({ text: '', revision: 0 });
+  const [sample, setSample] = useState<{ components?: number; revision: number }>({ revision: 0 });
 
   useEffect(() => {
     function syncView() {
@@ -40,13 +41,18 @@ export default function App() {
     window.location.hash = 'eigen';
   }
 
+  function openVibrationSample(components: number) {
+    setSample((previous) => ({ components, revision: previous.revision + 1 }));
+    window.location.hash = 'pca';
+  }
+
   return (
     <div className="lab-shell">
       <header className="lab-header">
         <div className="lab-header-inner">
-          <a className="lab-brand" href="#eigen">
-            <img src="/eigenlab.svg" width="36" height="36" alt="" />
-            <strong>EigenLab AI</strong>
+          <a className="lab-brand" href="#eigen" aria-label="EigenLab AI home">
+            <img src="/eigenlab.svg" width="40" height="40" alt="" />
+            <strong>EigenLab <span>AI</span></strong>
           </a>
           <nav aria-label="Project sections">
             {sections.map(([id, label]) => (
@@ -62,10 +68,12 @@ export default function App() {
           </div>}
           {visited.has('pca') && <main className="spectrum-main" hidden={view !== 'pca'}>
             <h1>PCA laboratory</h1>
-            <p>Extract features and compare variance, reconstruction error, and storage.</p>
-            <PcaWorking onInspectCovariance={inspectCovariance} />
+            <p>Reduce the number of features and see how well the data reconstructs.</p>
+            <PcaWorking key={sample.revision} sampleComponents={sample.components} onInspectCovariance={inspectCovariance} />
           </main>}
-          {view === 'application' && <VibrationLesson />}
+          {visited.has('application') && <div hidden={view !== 'application'}>
+            <VibrationLesson onOpenSample={openVibrationSample} />
+          </div>}
         </Suspense>
       </div>
     </div>

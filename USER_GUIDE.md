@@ -2,7 +2,7 @@
 
 ## Matrix solver
 
-Edit the square matrix grid or open **Paste or edit as text**. The text input supports comma-separated rows, spaces, tabs, and bracket notation such as `[4 2; 1 3]`. Fractions and values such as `2+3i` work in either editor.
+Choose a matrix order and edit the cells. Fractions and values such as `2+3i` are supported. You can also paste a complete comma-separated or tab-separated matrix directly into a grid cell.
 
 Select **Solve matrix**. For the default matrix, the eigenvalues are 5 and 2. Select an eigenvalue to inspect its unit eigenvector and the relative residual. The app reports numerical eigenpairs. A small residual verifies that the displayed eigenvector approximately satisfies Av = λv. A repeated eigenvalue can have fewer independent eigenvectors than its multiplicity.
 
@@ -14,8 +14,12 @@ Uncheck **Include eigenvectors** when you need only the eigenvalues. See [Limits
 
 Open **PCA laboratory** and select **Run PCA** on the preloaded eight-window vibration sample. Change the component count to compare retained variance, reconstructed readings, and storage including the PCA model.
 
-Edit the grid, use **Paste data**, or upload a CSV. **PCA options** contains variance-target selection, standardization, and the CSV header setting. Use **Explore the data** to switch between centering, projection, scores, and reconstruction. Pick an observation to compare its coordinates. Each **Step-by-step PCA** stage shows a worked value from your current data. The **Eigenpairs** step can send the covariance matrix to the matrix solver.
+Edit the grid, use **Paste data**, or upload a CSV or TSV. For mixed datasets, **Data preparation** shows which columns will enter PCA. Numbers remain numeric, ISO dates become elapsed days, and categories become separate 0/1 features. Likely identifiers, contact fields, and nearly unique text are excluded by default. Review these choices before running PCA. Blank values require an explicit filling policy or a correction.
+
+**PCA options** contains variance-target selection, standardization, and a manual header setting if detection misses a CSV header. Use **Explore the data** to switch between centering, projection, scores, and reconstruction. Pick an observation to compare its coordinates. Each **Step-by-step PCA** stage uses your current data. The **Eigenpairs** step can send the covariance matrix to the matrix solver.
+
+For mixed data, reconstruction and storage metrics describe the numeric features used by PCA. The lab processes up to 500 observations, 100 prepared features, and 20,000 numeric values per run.
 
 ## AI application
 
-Open **AI application** to compare the sensor readings, scores, and reconstructions. Expand **Hand calculation and Python** to see the worked example and its NumPy implementation. Download the calculated report for either component count.
+Open **AI application** to compare the sensor readings, scores, and reconstructions. Expand **How the first window was reconstructed** to see the current values and the NumPy code. **Open this sample in PCA** loads the vibration data and the selected component count into the lab. Download the calculated report for either component count.

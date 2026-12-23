@@ -7,16 +7,7 @@ import MatrixEditor from './MatrixEditor';
 import MatrixTransform from './MatrixTransform';
 import './eigen.css';
 
-const examples = {
-  'Two real eigenvalues': '4, 2\n1, 3',
-  'Symmetric matrix': '3, 1\n1, 3',
-  'Repeated eigenvalues': '3, 0\n0, 3',
-  'Defective Jordan matrix': '1, 1\n0, 1',
-  'Rotation with complex eigenvalues': '0, -1\n1, 0',
-  'Singular matrix': '1, 2\n2, 4',
-  '3 × 3 diagonal matrix': '2, 0, 0\n0, -3, 0\n0, 0, 4',
-  'Zero matrix': '0, 0\n0, 0',
-};
+const defaultMatrix = '4, 2\n1, 3';
 
 type Complex = { real: number; imaginary: number };
 type Eigenvector = { entries: Complex[]; relative_residual: number };
@@ -31,7 +22,7 @@ function format({ real, imaginary }: Complex) {
   return number(real) + (imaginary < 0 ? ' − ' : ' + ') + term;
 }
 
-export default function SpectrumSolver({ initialMatrix = examples['Two real eigenvalues'] }: { initialMatrix?: string }) {
+export default function SpectrumSolver({ initialMatrix = defaultMatrix }: { initialMatrix?: string }) {
   const [matrix, setMatrix] = useState(initialMatrix);
   const [includeVectors, setIncludeVectors] = useState(true);
   const [includeWorking, setIncludeWorking] = useState(true);
@@ -90,11 +81,11 @@ export default function SpectrumSolver({ initialMatrix = examples['Two real eige
 
   return (
     <main className="spectrum-main">
-      <h2>Eigenvalue &amp; eigenvector lab</h2>
-      <p>An eigenvector keeps its line under a matrix transformation. Its eigenvalue gives the scale and indicates whether the direction reverses.</p>
+      <h1>Matrix solver</h1>
+      <p>Find eigenvalues and eigenvectors for a square matrix.</p>
       <div className="spectrum-workspace">
         <form className="spectrum-panel" onSubmit={solve}>
-          <MatrixEditor value={matrix} initialValue={initialMatrix} onChange={edit} samples={examples} />
+          <MatrixEditor value={matrix} initialValue={initialMatrix} onChange={edit} />
           <div className="eigen-solve-options">
             <label className="vector-option">
               <input type="checkbox" checked={includeVectors} onChange={(event) => {
@@ -123,7 +114,7 @@ export default function SpectrumSolver({ initialMatrix = examples['Two real eige
           {result ? (
             <>
               <p className="muted" role="status">
-                {result.order} × {result.order} matrix · {result.working?.exact ? 'Numerical eigenpairs with exact working' : 'Numerical results'}
+                {result.order} × {result.order} matrix{result.working?.exact && ' · Exact working available'}
               </p>
               <ol className="spectrum-values">
                 {result.eigenvalues.map((value, index) => <li key={index}>{format(value)}</li>)}
@@ -141,9 +132,6 @@ export default function SpectrumSolver({ initialMatrix = examples['Two real eige
                   </label>
                   <p className="vector-entries">({vector.entries.map(format).join(', ')})</p>
                   <p>Relative residual for Av = λv{' '}<strong>{vector.relative_residual.toExponential(2)}</strong></p>
-                  <p className="muted">
-                    A residual near zero verifies the pair numerically. Repeated eigenvalues may share an eigendirection.
-                  </p>
                 </section>
               )}
             </>

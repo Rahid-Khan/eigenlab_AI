@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import pythonCode from './vibration_pca.py?raw';
-import { useVibrationResult, VibrationMetrics, VibrationRows } from './VibrationResult';
+import { displayNumber, useVibrationResult, VibrationMetrics, VibrationRows } from './VibrationResult';
 
-export default function VibrationLesson() {
+export default function VibrationLesson({ onOpenSample }: { onOpenSample: (components: number) => void }) {
   const [k, setK] = useState(1);
   const { result, error, retry } = useVibrationResult(k);
 
   return (
     <main className="spectrum-main lesson-main">
       <h1>Machine vibration and PCA</h1>
-      <p>See how two vibration readings can become one feature for machine monitoring.</p>
+      <p>Compare one or two PCA features for a pair of vibration sensors.</p>
       <section className="spectrum-panel lesson-panel" aria-labelledby="vibration-results" aria-busy={!result && !error}>
         <div className="lab-panel-heading">
-          <div><h2 id="vibration-results">Vibration sample</h2><p className="muted">Eight synthetic windows, measured in mm/s.</p></div>
+          <div><h2 id="vibration-results">Vibration sample</h2><p className="muted">Synthetic sensor readings in mm/s.</p></div>
           <label>Components to keep{' '}
             <select aria-label="Components to keep" value={k} onChange={(event) => { retry(); setK(Number(event.target.value)); }}>
               <option value={1}>1 component</option>
@@ -23,30 +23,27 @@ export default function VibrationLesson() {
         {error && <><p className="error" role="alert">{error}</p><button onClick={retry}>Retry PCA</button></>}
         {!result && !error && <p role="status">Calculating PCA…</p>}
         {result && <>
-          <VibrationMetrics result={result} k={k} />
+          <VibrationMetrics result={result} />
           <VibrationRows result={result} />
-          <p>The leading score summarizes shared movement. The second direction measures disagreement between sensors, which may matter when investigating unusual behavior.</p>
-          <p className="muted">Fault-detection accuracy requires labeled data and separate model validation.</p>
           <div className="spectrum-actions">
-            <a className="lab-button primary" href="#pca">Explore the PCA working</a>
-            <a className="lab-button" href={`/api/reports/vibration.md?k=${k}`} download>Download case study report</a>
+            <button type="button" className="primary" onClick={() => onOpenSample(result.k)}>Open this sample in PCA</button>
+            <a className="lab-button" href={`/api/reports/vibration.md?k=${result.k}`} download>Download case study report</a>
           </div>
         </>}
       </section>
-      <details className="spectrum-panel lesson-panel study-reference">
-        <summary>Hand calculation and Python</summary>
-        <ol className="manual-steps">
-          <li><strong>Center.</strong> Each sensor totals 42 across eight windows. Subtract the mean 5.25 from every reading.</li>
-          <li><strong>Form covariance.</strong> The centered sums of squares are 55.5 and the cross-product sum is 51.5. Divide by 7 to get C = [[55.5, 51.5], [51.5, 55.5]]/7.</li>
-          <li><strong>Solve.</strong> The roots of (55.5/7 − λ)² − (51.5/7)² = 0 are 107/7 and 4/7. The leading unit eigenvector is (1, 1)/√2.</li>
-          <li><strong>Project and reconstruct.</strong> The first centered reading is (−4.25, −3.25), so its score is −7.5/√2. Multiply by (1, 1)/√2 and add the means to recover (1.5, 1.5).</li>
-          <li><strong>Verify.</strong> Every reading differs from its estimate by 0.5 mm/s. The squared errors sum to 4, giving MSE = 4/16 = 0.25 (mm/s)² and discarded variance = 4/7.</li>
-        </ol>
+      {result && <details className="spectrum-panel lesson-panel study-reference">
+        <summary>How the first window was reconstructed</summary>
+        <dl className="lesson-metrics example-metrics">
+          <div><dt>Original readings</dt><dd>{result.observations[0].map(displayNumber).join(', ')}</dd></div>
+          <div><dt>Subtract the sensor means</dt><dd>{result.pipeline.centered[0].map(displayNumber).join(', ')}</dd></div>
+          <div><dt>Project onto {result.k === 1 ? 'the first component' : `the first ${result.k} components`}</dt><dd>{result.scores[0].map(displayNumber).join(', ')}</dd></div>
+          <div><dt>Reconstruct and add the means</dt><dd>{result.reconstruction[0].map(displayNumber).join(', ')}</dd></div>
+        </dl>
         <details>
           <summary>View the NumPy code</summary>
           <pre className="lesson-code"><code>{pythonCode}</code></pre>
         </details>
-      </details>
+      </details>}
     </main>
   );
 }

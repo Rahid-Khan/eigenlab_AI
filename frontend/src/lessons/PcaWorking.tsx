@@ -5,8 +5,9 @@ import WorkingMatrix from '../components/matrix/WorkingMatrix';
 import CalculationSteps from '../components/CalculationSteps';
 import { postJson } from '../services/api';
 import PcaDataTable from './PcaDataTable';
-import PcaPlots, { CovarianceHeatmap, ResidualPlot } from './PcaPlots';
-import { readObservations, serializeObservations, validateCsv } from './pcaInput';
+import PcaPlots, { CovarianceHeatmap, ResidualPlot, VariancePlot } from './PcaPlots';
+import { prepareDataset, profileColumns, readObservations, serializeObservations, validateCsv } from './pcaInput';
+import type { ColumnMode, MissingPolicy } from './pcaInput';
 import { vibrationSample } from './vibrationSample';
 import './pca.css';
 
@@ -52,21 +53,26 @@ const sampleRows = serializeObservations(readObservations(vibrationSample));
 type Selection = 'manual' | 'variance';
 const fmt = (value: number) => Number(value.toPrecision(8)).toString();
 
-export default function PcaWorking({ onInspectCovariance }: {
+export default function PcaWorking({ onInspectCovariance, sampleComponents }: {
   onInspectCovariance: (matrix: Matrix) => void;
+  sampleComponents?: number;
 }) {
   const [text, setText] = useState(vibrationSample);
   const [inputMode, setInputMode] = useState<'table' | 'paste'>('table');
   const [featureNames, setFeatureNames] = useState(sampleNames);
   const [csvHeader, setCsvHeader] = useState(false);
+  const [columnModes, setColumnModes] = useState<Partial<Record<number, ColumnMode>>>({});
+  const [missingPolicy, setMissingPolicy] = useState<MissingPolicy>('reject');
+  const [preparationOpen, setPreparationOpen] = useState(false);
   const [selection, setSelection] = useState<Selection>('manual');
-  const [components, setComponents] = useState('1');
+  const [components, setComponents] = useState(String(sampleComponents ?? 1));
   const [target, setTarget] = useState('90');
   const [standardize, setStandardize] = useState(false);
   const [result, setResult] = useState<PcaResult | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [live, setLive] = useState(false);
+  const [live, setLive] = useState(sampleComponents !== undefined);
+  const [workingStep, setWorkingStep] = useState(0);
   const [runRevision, setRunRevision] = useState(0);
   const request = useRef<AbortController | null>(null);
   const uploadRevision = useRef(0);
@@ -78,11 +84,32 @@ export default function PcaWorking({ onInspectCovariance }: {
     }
   }, [text]);
   const featureCount = rows.reduce((width, row) => Math.max(width, row.length), 0);
-  const names = Array.from({ length: featureCount }, (_, index) => featureNames[index] ?? ('Feature ' + (index + 1)));
+  const names = useMemo(() => Array.from({ length: featureCount }, (_, index) =>
+    featureNames[index] ?? ('Feature ' + (index + 1))), [featureCount, featureNames]);
+  const profiles = useMemo(() => profileColumns(rows, names.map((name, index) =>
+    name.trim() || ('Feature ' + (index + 1)))), [rows, names]);
+  const { prepared, dataIssue } = useMemo(() => {
+    const issue = inputError || (rows.length < 2 ? 'Enter at least two observation rows.'
+      : rows.length > 500 || featureCount > 100 || rows.length * featureCount > 20_000
+        ? 'Use at most 500 observations, 100 columns, and 20,000 cells.'
+        : rows.some((row) => row.length !== featureCount) ? 'Give each row the same number of columns.' : '');
+    if (issue) return { prepared: null, dataIssue: issue };
+    try {
+      return { prepared: prepareDataset(rows, profiles, columnModes, missingPolicy), dataIssue: '' };
+    } catch (failure) {
+      return { prepared: null, dataIssue: failure instanceof Error ? failure.message : 'The dataset could not be prepared.' };
+    }
+  }, [inputError, rows, featureCount, profiles, columnModes, missingPolicy]);
+  const analysisFeatures = prepared?.names.length ?? 0;
+  const componentValue = Number(components) > analysisFeatures && analysisFeatures > 0
+    ? String(analysisFeatures) : components;
   const isSample = rows.length === 8 && serializeObservations(rows) === sampleRows;
+  const showSampleReset = !isSample || names.some((name, index) => name !== sampleNames[index])
+    || selection !== 'manual' || components !== '1' || standardize || inputMode === 'paste';
   const validControls = selection === 'manual'
-    ? Number.isInteger(Number(components)) && Number(components) >= 1 && Number(components) <= featureCount
+    ? Number.isInteger(Number(componentValue)) && Number(componentValue) >= 1 && Number(componentValue) <= analysisFeatures
     : Number(target) > 0 && Number(target) <= 100;
+  const updating = loading || (live && !dataIssue && validControls && !result && !error);
 
   function clear() {
     request.current?.abort();
@@ -94,7 +121,6 @@ export default function PcaWorking({ onInspectCovariance }: {
   function replaceData(value: string, newNames = featureNames) {
     uploadRevision.current++;
     clear();
-    setLive(false);
     setText(value);
     if (newNames !== featureNames) setFeatureNames(newNames);
   }
@@ -102,16 +128,16 @@ export default function PcaWorking({ onInspectCovariance }: {
   useEffect(() => () => { uploadRevision.current++; }, []);
 
   useEffect(() => {
-    if (!live || !text.trim() || inputError || !validControls) return;
+    if (!live || !prepared || !validControls) return;
     const controller = new AbortController();
     request.current = controller;
     const timer = window.setTimeout(async () => {
       setLoading(true);
       try {
         const data = await postJson<PcaResult>('/api/pca/working', {
-          text,
-          feature_names: featureNames.map((name, index) => name.trim() || ('Feature ' + (index + 1))),
-          k: selection === 'manual' ? Number(components) : null,
+          text: prepared.text,
+          feature_names: prepared.names,
+          k: selection === 'manual' ? Number(componentValue) : null,
           target_percent: selection === 'variance' ? Number(target) : 90,
           standardize,
         }, controller.signal);
@@ -126,17 +152,13 @@ export default function PcaWorking({ onInspectCovariance }: {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [text, featureNames, components, selection, target, standardize, inputError, validControls, live, runRevision]);
+  }, [prepared, componentValue, selection, target, standardize, validControls, live, runRevision]);
 
   function solve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     clear();
-    if (rows.length < 2) {
-      setError('Enter at least two observation rows.');
-      return;
-    }
-    if (rows.some((row) => row.length !== featureCount || row.some((cell) => !cell.trim()))) {
-      setError('Give every row the same number of values and fill any missing cells.');
+    if (dataIssue) {
+      setError(dataIssue);
       return;
     }
     setLive(true);
@@ -160,6 +182,14 @@ export default function PcaWorking({ onInspectCovariance }: {
       const parsed = validateCsv(await file.text(), csvHeader);
       if (ticket !== uploadRevision.current) return;
       replaceData(parsed.text, parsed.featureNames ?? []);
+      const importedRows = readObservations(parsed.text);
+      const importedNames = parsed.featureNames ?? importedRows[0].map((_, index) => 'Feature ' + (index + 1));
+      const importedProfiles = profileColumns(importedRows, importedNames);
+      const hasMixedColumns = importedProfiles.some(({ suggested }) => suggested !== 'number');
+      setColumnModes({});
+      setMissingPolicy('reject');
+      setPreparationOpen(hasMixedColumns);
+      if (importedProfiles.some(({ suggested }) => suggested === 'date')) setStandardize(true);
       setComponents('1');
       setInputMode('table');
     } catch (failure) {
@@ -170,101 +200,145 @@ export default function PcaWorking({ onInspectCovariance }: {
   return (
     <>
       <div className="spectrum-workspace">
-      <form className="spectrum-panel pca-input" onSubmit={solve}>
-        <h3>Observations</h3>
-        <p className="muted" id="pca-input-help">{isSample
-          ? 'Synthetic vibration readings in mm/s.'
-          : 'Each row is one observation. Each column is one feature.'}{' '}
-          {rows.length > 0 && <strong>{rows.length} rows × {featureCount} features</strong>}
-        </p>
-        <div className="pca-input-toolbar">
-          <div role="group" aria-label="Observation input method">
-            <button type="button" aria-pressed={inputMode === 'table'} onClick={() => setInputMode('table')}>Edit table</button>
-            <button type="button" aria-pressed={inputMode === 'paste'} onClick={() => setInputMode('paste')}>Paste data</button>
-          </div>
-          <label htmlFor="pca-csv" className="pca-upload">
-            Upload CSV
-            <input id="pca-csv" type="file" accept=".csv,text/csv" onChange={upload} />
-          </label>
-        </div>
-        {inputMode === 'table' && rows.length > 0 ? (
-          <PcaDataTable rows={rows} names={names} onChange={editCell} onRename={(column, name) => {
-            clear();
-            setFeatureNames(names.map((value, index) => index === column ? name : value));
-          }} />
-        ) : (
-          <textarea id="pca-observations" aria-label="Observations" aria-describedby="pca-input-help"
-            rows={6} value={text}
-            placeholder="1, 2&#10;2, 1" onChange={(event) => replaceData(event.target.value, [])} spellCheck={false} />
-        )}
-        {inputError && <p className="error" role="alert">{inputError}</p>}
-        <div className="spectrum-actions">
-          {selection === 'manual' ? (
-            <div className="pca-component-control">
-              <label>Component count{' '}
-                <input type="number" min={1} max={featureCount || 1} step={1} required value={components}
-                  onChange={(event) => { clear(); setComponents(event.target.value); }} />
-              </label>
-              {featureCount > 1 && <input type="range" aria-label="Retained components" min={1} max={featureCount}
-                value={Math.min(featureCount, Math.max(1, Number(components) || 1))}
-                onChange={(event) => { clear(); setComponents(event.target.value); }} />}
+        <form className="spectrum-panel pca-input" onSubmit={solve}>
+          <h3>Observations</h3>
+          <p className="muted" id="pca-input-help">{isSample && !prepared?.encoded && !prepared?.ignored
+            ? 'Synthetic vibration readings in mm/s.'
+            : 'Each row is one observation. Prepare the columns you want to analyze.'}{' '}
+            {rows.length > 0 && <strong>{rows.length} rows × {featureCount} columns</strong>}
+          </p>
+          <div className="pca-input-toolbar">
+            <div role="group" aria-label="Observation input method">
+              <button type="button" aria-pressed={inputMode === 'table'} onClick={() => setInputMode('table')}>Edit table</button>
+              <button type="button" aria-pressed={inputMode === 'paste'} onClick={() => setInputMode('paste')}>Paste data</button>
             </div>
-          ) : (
-            <label>Target variance (%) {' '}
-              <input type="number" min={0.01} max={100} step="any" required value={target}
-                onChange={(event) => { clear(); setTarget(event.target.value); }} />
+            <label htmlFor="pca-csv" className="pca-upload">
+              Upload CSV
+              <input id="pca-csv" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" onChange={upload} />
             </label>
+          </div>
+          {inputMode === 'table' && rows.length > 0 ? (
+            <PcaDataTable rows={rows} names={names} onChange={editCell} onRename={(column, name) => {
+              clear();
+              setFeatureNames(names.map((value, index) => index === column ? name : value));
+            }} />
+          ) : (
+            <textarea id="pca-observations" aria-label="Observations" aria-describedby="pca-input-help"
+              rows={6} value={text}
+              placeholder="1, 2&#10;2, 1" onChange={(event) => {
+                replaceData(event.target.value, []);
+                setColumnModes({});
+              }} spellCheck={false} />
           )}
+          <details className="pca-options" open={preparationOpen} onToggle={(event) => setPreparationOpen(event.currentTarget.open)}>
+            <summary>Data preparation{prepared && (prepared.encoded || prepared.ignored > 0) &&
+              ` · ${analysisFeatures} features, ${prepared.ignored} columns excluded`}</summary>
+            <p className="muted">Categories become indicator columns. ISO dates become days. High-cardinality text and likely identifiers are excluded by default.</p>
+            <div className="table-wrap pca-preparation-columns">
+              <table>
+                <thead><tr><th scope="col">Input column</th><th scope="col">Use as</th></tr></thead>
+                <tbody>{profiles.map(({ name, suggested }, index) => (
+                  <tr key={index}>
+                    <th scope="row">{name}</th>
+                    <td><select aria-label={`Use ${name} as`} value={columnModes[index] ?? 'auto'} onChange={(event) => {
+                      clear();
+                      setColumnModes((current) => ({ ...current, [index]: event.target.value as ColumnMode }));
+                    }}>
+                      <option value="auto">Auto · {suggested === 'ignore' ? 'exclude' : suggested}</option>
+                      <option value="number">Number</option>
+                      <option value="date">ISO date</option>
+                      <option value="category">Category</option>
+                      <option value="ignore">Exclude</option>
+                    </select></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+            <label className="vector-option">Missing values{' '}
+              <select value={missingPolicy} onChange={(event) => { clear(); setMissingPolicy(event.target.value as MissingPolicy); }}>
+                <option value="reject">Require complete values</option>
+                <option value="impute">Fill missing values</option>
+              </select>
+            </label>
+            {missingPolicy === 'impute' && <p className="muted">Uses the column median for numbers and dates, and a separate blank category for text.</p>}
+          </details>
+          {text.trim() && dataIssue && <p className="error" role="alert">{dataIssue}</p>}
+          <div className="spectrum-actions">
+            {selection === 'manual' ? (
+              <div className="pca-component-control">
+                <label>Component count{' '}
+                  <input type="number" min={1} max={analysisFeatures || 1} step={1} required value={componentValue}
+                    onChange={(event) => { clear(); setComponents(event.target.value); }} />
+                </label>
+                {analysisFeatures > 1 && <input type="range" aria-label="Retained components" min={1} max={analysisFeatures}
+                  value={Math.min(analysisFeatures, Math.max(1, Number(componentValue) || 1))}
+                  onChange={(event) => { clear(); setComponents(event.target.value); }} />}
+              </div>
+            ) : (
+              <label>Target variance (%) {' '}
+                <input type="number" min={0.01} max={100} step="any" required value={target}
+                  onChange={(event) => { clear(); setTarget(event.target.value); }} />
+              </label>
+            )}
+          </div>
+          <div className="spectrum-actions">
+            <button className="primary" disabled={loading || !prepared || !validControls}>
+              {loading ? 'Calculating…' : 'Run PCA'}
+            </button>
+            {showSampleReset && <button type="button" onClick={() => {
+              replaceData(vibrationSample, sampleNames);
+              setSelection('manual');
+              setComponents('1');
+              setTarget('90');
+              setStandardize(false);
+              setColumnModes({});
+              setMissingPolicy('reject');
+              setPreparationOpen(false);
+              setInputMode('table');
+            }}>Load vibration data</button>}
+          </div>
+          <details className="pca-options">
+            <summary>PCA options</summary>
+            <label>Choose components by{' '}
+              <select value={selection} onChange={(event) => { clear(); setSelection(event.target.value as Selection); }}>
+                <option value="manual">Component count</option>
+                <option value="variance">Variance target</option>
+              </select>
+            </label>
+            <label className="vector-option">
+              <input type="checkbox" checked={standardize}
+                onChange={(event) => { clear(); setStandardize(event.target.checked); }} />
+              Standardize each feature before PCA
+            </label>
+            <label className="vector-option">
+              <input type="checkbox" checked={csvHeader} onChange={(event) => setCsvHeader(event.target.checked)} />
+              CSV includes feature names in the first row
+            </label>
+          </details>
+          {error && <p className="error" role="alert">{error}</p>}
+        </form>
+        <div className="pca-result-stack">
+          <section className="spectrum-panel result-panel" aria-labelledby="pca-results" aria-busy={updating}>
+            <h3 id="pca-results">PCA results</h3>
+            {result ? <PcaSummary result={result} isSample={isSample && !standardize && !prepared?.encoded}
+              encoded={Boolean(prepared?.encoded)} /> : (
+              <p className="muted" role="status">{updating ? 'Calculating principal components…'
+                : error ? 'Review the message beside the inputs.'
+                : live && (dataIssue || !validControls) ? 'Complete the inputs to update the results.'
+                : 'Run PCA to see the results.'}</p>
+            )}
+          </section>
+          <VariancePlot result={result} />
         </div>
-        <div className="spectrum-actions">
-          <button className="primary" disabled={loading || !text.trim() || Boolean(inputError) || !validControls}>
-            {loading ? 'Calculating…' : 'Run PCA'}
-          </button>
-          <button type="button" onClick={() => {
-            replaceData(vibrationSample, sampleNames);
-            setSelection('manual');
-            setComponents('1');
-            setTarget('90');
-            setStandardize(false);
-            setInputMode('table');
-          }}>Load vibration data</button>
-        </div>
-        <details className="pca-options">
-          <summary>PCA options</summary>
-          <label>Choose components by{' '}
-            <select value={selection} onChange={(event) => { clear(); setSelection(event.target.value as Selection); }}>
-              <option value="manual">Component count</option>
-              <option value="variance">Variance target</option>
-            </select>
-          </label>
-          <label className="vector-option">
-            <input type="checkbox" checked={standardize}
-              onChange={(event) => { clear(); setStandardize(event.target.checked); }} />
-            Standardize each feature before PCA
-          </label>
-          <label className="vector-option">
-            <input type="checkbox" checked={csvHeader} onChange={(event) => setCsvHeader(event.target.checked)} />
-            CSV includes feature names in the first row
-          </label>
-        </details>
-        {error && <p className="error" role="alert">{error}</p>}
-      </form>
-      <section className="spectrum-panel result-panel" aria-labelledby="pca-results" aria-busy={loading}>
-        <h3 id="pca-results">PCA results</h3>
-        {result ? <PcaSummary result={result} isSample={isSample} /> : (
-          <p className="muted" role="status">{loading
-            ? 'Calculating principal components…'
-            : 'Run PCA to see how the component count affects variance, reconstruction, and storage.'}</p>
-        )}
-      </section>
       </div>
       <PcaPlots result={result} />
-      {result && <PcaSteps result={result} onInspectCovariance={onInspectCovariance} />}
+      {result && <PcaSteps result={result} onInspectCovariance={onInspectCovariance}
+        activeStep={workingStep} onStepChange={setWorkingStep} />}
     </>
   );
 }
 
-function PcaSummary({ result, isSample }: { result: PcaResult; isSample: boolean }) {
+function PcaSummary({ result, isSample, encoded }: { result: PcaResult; isSample: boolean; encoded: boolean }) {
   const { original_values: raw, total_stored_values: stored } = result.pipeline.storage;
   const mse = result.mse < Number.EPSILON && result.k === result.mean.length ? '≈ 0' : fmt(result.mse);
   const retained = Math.min(100, Math.max(0, result.retained_percent));
@@ -275,17 +349,22 @@ function PcaSummary({ result, isSample }: { result: PcaResult; isSample: boolean
         <div><dt>Features per row</dt><dd>{result.mean.length} → {result.k}</dd></div>
         <div><dt>Variance retained</dt><dd>{Number(retained.toFixed(2))}%</dd></div>
         <div><dt>Reconstruction MSE{isSample && ' (mm/s)²'}</dt><dd>{mse}</dd></div>
-        <div><dt>Values stored</dt><dd>{stored} vs {raw} raw</dd></div>
+        <div><dt>Values stored</dt><dd>{stored} vs {raw} {encoded ? 'encoded' : 'raw'}</dd></div>
       </dl>
-      <meter className="variance-meter" min={0} max={100} value={retained} aria-label="Variance retained" />
       <p>{stored < raw ? `${fmt(reduction)}% fewer values, including the PCA model.`
         : stored === raw ? 'Storage breaks even after including the PCA model.'
         : `The retained scores and PCA model use ${stored - raw} extra values for this dataset.`}</p>
+      {encoded && <p className="muted">Error and storage compare numeric features after encoding, rather than the original text or CSV file.</p>}
     </>
   );
 }
 
-function PcaSteps({ result, onInspectCovariance }: { result: PcaResult; onInspectCovariance: (matrix: Matrix) => void }) {
+function PcaSteps({ result, onInspectCovariance, activeStep, onStepChange }: {
+  result: PcaResult;
+  onInspectCovariance: (matrix: Matrix) => void;
+  activeStep: number;
+  onStepChange: (step: number) => void;
+}) {
   const { pipeline } = result;
   const observations = result.observations.length;
   const features = result.mean.length;
@@ -295,7 +374,7 @@ function PcaSteps({ result, onInspectCovariance }: { result: PcaResult; onInspec
   return (
     <section className="spectrum-panel working-panel" aria-labelledby="pca-working">
       <h3 id="pca-working">Step-by-step PCA</h3>
-      <CalculationSteps steps={[
+      <CalculationSteps activeStep={activeStep} onStepChange={onStepChange} steps={[
         {
           shortTitle: 'Center',
           title: 'Calculate means and center the data',

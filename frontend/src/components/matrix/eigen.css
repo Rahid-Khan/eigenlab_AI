@@ -7,12 +7,6 @@
   white-space: nowrap;
 }
 
-.eigen-editor-controls {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: .75rem;
-}
-
 .eigen-editor-controls label,
 .transform-controls label:not(.vector-option) {
   display: block;
@@ -23,7 +17,6 @@
 
 .eigen-editor-controls select {
   display: block;
-  width: 100%;
   margin-top: .25rem;
 }
 
@@ -51,7 +44,7 @@
   text-align: center;
 }
 
-.eigen-paste { margin: .75rem 0; color: var(--secondary); }
+.eigen-grid-pages { font-size: .85rem; }
 .eigen-edit-actions button { background: transparent; }
 .eigen-solve-options { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 .eigen-solve-options input, .transform-controls input { accent-color: var(--green); }

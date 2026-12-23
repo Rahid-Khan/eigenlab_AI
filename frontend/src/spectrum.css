@@ -3,7 +3,7 @@
   margin-inline: auto;
 }
 
-.spectrum-main { padding: clamp(1.7rem, 5vw, 3.5rem) 0 3rem; }
+.spectrum-main { padding: clamp(1.45rem, 4vw, 2.75rem) 0 3rem; }
 .spectrum-main h2 {
   font-size: clamp(1.7rem, 4vw, 2.8rem);
   letter-spacing: -.035em;
@@ -24,7 +24,7 @@
   border-radius: 16px;
   padding: clamp(1rem, 3vw, 1.5rem);
 }
-.result-panel { border-top: 3px solid var(--green); }
+.result-panel { border-top: 2px solid var(--green); }
 .result-panel > h3 { margin-bottom: .9rem; }
 .spectrum-panel > label:first-child,
 .spectrum-panel h3 { font-size: 1.15rem; font-weight: 700; }
@@ -61,7 +61,6 @@
 .pca-options { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: .65rem; }
 .pca-options summary { margin-bottom: .5rem; }
 .pca-input input[type="number"] { width: 5rem; }
-.variance-meter { display: block; width: 100%; height: .9rem; }
 .study-reference { margin-top: 1rem; }
 .study-reference ol, .study-reference details { margin-top: 1rem; }
 .lesson-checks, .manual-steps { margin: 0; padding-inline-start: 1.35rem; }

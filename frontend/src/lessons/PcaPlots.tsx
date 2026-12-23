@@ -5,13 +5,16 @@ type Point = [number, number];
 type PlotMode = 'center' | 'projection' | 'features' | 'scores';
 const fmt = (value: number) => Number(value.toPrecision(4)).toString();
 const xy = (rows: number[][]): Point[] => rows.map((row) => [row[0], row[1] ?? 0]);
+const interpolate = (start: Point, end: Point, progress: number): Point =>
+  progress === 1 ? end : [start[0] + (end[0] - start[0]) * progress, start[1] + (end[1] - start[1]) * progress];
 const halfPlot = 100;
 const middle: Point = [148, 126];
 
-function CartesianPlot({ originals, estimates, directions, progress, xLabel, yLabel, originalLabel, estimateLabel, scoreMode, selected, onSelect }: {
+function CartesianPlot({ originals, estimates, directions, retainedDirections, progress, xLabel, yLabel, originalLabel, estimateLabel, scoreMode, selected, onSelect }: {
   originals: Point[];
   estimates?: Point[];
   directions?: Point[];
+  retainedDirections: number;
   progress?: number;
   xLabel: string;
   yLabel?: string;
@@ -32,10 +35,7 @@ function CartesianPlot({ originals, estimates, directions, progress, xLabel, yLa
   const centreY = (maxY + minY) / 2;
   const toX = (value: number) => middle[0] + ((value - centreX) / span) * 2 * halfPlot;
   const toY = (value: number) => middle[1] - ((value - centreY) / span) * 2 * halfPlot;
-  const interpolated = estimates?.map(([x, y], index) => [
-    originals[index][0] + (x - originals[index][0]) * (progress ?? 1),
-    originals[index][1] + (y - originals[index][1]) * (progress ?? 1),
-  ] as Point);
+  const interpolated = estimates?.map((point, index) => interpolate(originals[index], point, progress ?? 1));
   const directionReach = span * 2;
   const description = originalLabel + (estimateLabel ? ' and ' + estimateLabel : '')
     + '. Equal units per axis. Horizontal axis: ' + xLabel + (yLabel ? '. Vertical axis: ' + yLabel : '.');
@@ -54,7 +54,7 @@ function CartesianPlot({ originals, estimates, directions, progress, xLabel, yLa
           <line className="plot-axis" x1={toX(0)} x2={toX(0)} y1={26} y2={226} />
           <line className="plot-axis" y1={toY(0)} y2={toY(0)} x1={48} x2={248} />
           {directions?.map(([x, y], index) => (
-            <line key={index} className="plot-direction" strokeDasharray={index ? '3 4' : undefined}
+            <line key={index} className="plot-direction" strokeDasharray={index >= retainedDirections ? '3 4' : undefined}
               x1={toX(-x * directionReach)} x2={toX(x * directionReach)}
               y1={toY(-y * directionReach)} y2={toY(y * directionReach)} />
           ))}
@@ -143,8 +143,9 @@ export function CovarianceHeatmap({ covariance, names }: { covariance: number[][
   </div>;
 }
 
-function VariancePlot({ result }: { result: PcaResult }) {
+export function VariancePlot({ result }: { result: PcaResult | null }) {
   const [metric, setMetric] = useState<'variance' | 'cumulative' | 'eigenvalues'>('variance');
+  if (!result) return null;
   const scree = metric === 'eigenvalues';
   const source = scree ? result.eigenvalues : metric === 'cumulative' ? result.cumulative_percent : result.shares_percent;
   const visible = source.slice(0, 12);
@@ -236,6 +237,10 @@ export default function PcaPlots({ result }: { result: PcaResult | null }) {
   const yLabel = mode === 'scores' ? (result.k > 1 ? 'PC 2' : undefined) : result.feature_names[1];
   const estimateLabel = mode === 'projection' ? 'Projection' : mode === 'features' ? 'Reconstruction' : mode === 'center' ? 'After centering' : undefined;
   const animated = mode === 'projection' || mode === 'center';
+  const position = animated ? progress : 1;
+  const estimate = points.estimates?.[index];
+  const shownEstimate = estimate && interpolate(points.originals[index], estimate, position);
+  const shownLabel = position < 1 ? `At ${Math.round(position * 100)}%` : estimateLabel;
   const modes: { value: PlotMode; label: string }[] = [
     { value: 'center', label: 'Center data' },
     ...(twoFeatures ? [{ value: 'projection' as const, label: 'Project' }] : []),
@@ -245,58 +250,61 @@ export default function PcaPlots({ result }: { result: PcaResult | null }) {
   const formatPoint = (point: Point) => yLabel ? `(${point.map(fmt).join(', ')})` : fmt(point[0]);
 
   return (
-    <div className="spectrum-workspace pca-plots">
-      <article className="spectrum-panel geometry-panel" aria-label="Interactive PCA chart">
-        <h3>Explore the data</h3>
-        <div className="pca-view-controls" role="group" aria-label="Chart view">
-          {modes.map((item) => (
-            <button key={item.value} type="button" aria-pressed={mode === item.value} onClick={() => {
-              seek(1);
-              setView(item.value);
-            }}>{item.label}</button>
-          ))}
+    <article className="spectrum-panel pca-plots geometry-panel" aria-label="Interactive PCA chart">
+      <h3>Explore the data</h3>
+      <div className="pca-view-controls" role="group" aria-label="Chart view">
+        {modes.map((item) => (
+          <button key={item.value} type="button" aria-pressed={mode === item.value} onClick={() => {
+            seek(1);
+            setView(item.value);
+          }}>{item.label}</button>
+        ))}
+      </div>
+      <div className="pca-geometry-layout">
+        <div>
+          <CartesianPlot {...points} xLabel={xLabel} yLabel={yLabel} originalLabel={originalLabel}
+            estimateLabel={shownLabel} progress={position} retainedDirections={result.k} scoreMode={mode === 'scores'}
+            selected={index} onSelect={setObservation} />
         </div>
-        <CartesianPlot {...points} xLabel={xLabel} yLabel={yLabel} originalLabel={originalLabel}
-          estimateLabel={estimateLabel} progress={animated ? progress : 1} scoreMode={mode === 'scores'}
-          selected={index} onSelect={setObservation} />
-        {animated && (
-          <div className="pca-motion-controls">
-            <label className="pca-inline-control">Progress
-              <input aria-label={mode === 'center' ? 'Centering progress' : 'Projection progress'}
-                type="range" min={0} max={1} step={0.01} value={progress}
-                onChange={(event) => seek(Number(event.target.value))} />
+        <div className="pca-chart-controls">
+          {animated && (
+            <div className="pca-motion-controls">
+              <label className="pca-inline-control">Progress
+                <input aria-label={mode === 'center' ? 'Centering progress' : 'Projection progress'}
+                  type="range" min={0} max={1} step={0.01} value={progress}
+                  onChange={(event) => seek(Number(event.target.value))} />
+              </label>
+              <button type="button" onClick={() => {
+                if (playing) setPlaying(false);
+                else if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) seek(1);
+                else {
+                  if (animationValue.current === 1) seek(0);
+                  setPlaying(true);
+                }
+              }}>{playing ? 'Pause' : 'Play'}</button>
+              <button type="button" onClick={() => seek(0)}>Reset</button>
+            </div>
+          )}
+          <div className="pca-observation">
+            <label>Observation{' '}
+              <select aria-label="Chart observation" value={index} onChange={(event) => setObservation(Number(event.target.value))}>
+                {points.originals.map((_, i) => <option key={i} value={i}>{i + 1}</option>)}
+              </select>
             </label>
-            <button type="button" onClick={() => {
-              if (playing) setPlaying(false);
-              else if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) seek(1);
-              else {
-                if (animationValue.current === 1) seek(0);
-                setPlaying(true);
-              }
-            }}>{playing ? 'Pause' : 'Play'}</button>
-            <button type="button" onClick={() => seek(0)}>Reset</button>
+            <p>{originalLabel} <strong>{formatPoint(points.originals[index])}</strong>
+              {shownEstimate && <> → {shownLabel} <strong>{formatPoint(shownEstimate)}</strong></>}
+            </p>
           </div>
-        )}
-        <div className="pca-observation">
-          <label>Observation{' '}
-            <select aria-label="Chart observation" value={index} onChange={(event) => setObservation(Number(event.target.value))}>
-              {points.originals.map((_, i) => <option key={i} value={i}>{i + 1}</option>)}
-            </select>
-          </label>
-          <p>{originalLabel} <strong>{formatPoint(points.originals[index])}</strong>
-            {points.estimates && <> → {estimateLabel} <strong>{formatPoint(points.estimates[index])}</strong></>}
-          </p>
+          <p className="muted">{mode === 'projection'
+            ? `Each point moves onto the ${result.k === 1 ? 'first principal axis' : 'plane spanned by both components'}.`
+            : (mode === 'features' || mode === 'center') && result.feature_names.length > 2
+              ? 'Only the first two original features are shown.'
+              : mode === 'center' ? 'Subtract each feature mean to move the center of the data to zero.'
+              : mode === 'scores'
+                ? 'Each coordinate is a new feature formed by projecting onto a principal direction.'
+                : 'The lines connect each observation to its reconstruction.'}</p>
         </div>
-        <p className="muted">{mode === 'projection'
-          ? `Each point moves onto the ${result.k === 1 ? 'first principal axis' : 'plane spanned by both components'}.`
-          : (mode === 'features' || mode === 'center') && result.feature_names.length > 2
-            ? 'Only the first two original features are shown.'
-            : mode === 'center' ? 'Subtract each feature mean to move the center of the data to zero.'
-            : mode === 'scores'
-              ? 'Each coordinate is a new feature formed by projecting onto a principal direction.'
-              : 'The lines connect each observation to its reconstruction.'}</p>
-      </article>
-      <VariancePlot result={result} />
-    </div>
+      </div>
+    </article>
   );
 }
