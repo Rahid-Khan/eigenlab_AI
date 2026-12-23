@@ -6,6 +6,7 @@ import numpy as np
 import sympy as sp
 from scipy import linalg
 
+from app.core.config import SYMBOLIC_MAX_SIZE
 from eigenpca.symbolic_steps import MAX_EXACT_SIZE, exact_steps
 from eigenpca.validation import parse_matrix_text
 
@@ -65,10 +66,13 @@ def _exact_working(text, include_vectors):
         "cofactors": cofactors,
         "polynomial": str(exact.characteristic),
         "factored": str(exact.factored),
+        "polynomial_latex": sp.latex(exact.characteristic),
+        "factored_latex": sp.latex(exact.factored),
         "roots": [
             {
                 "value": str(step.eigenvalue),
                 "multiplicity": step.algebraic_multiplicity,
+                "geometric_multiplicity": step.geometric_multiplicity,
                 "shifted": _entries(step.shifted_matrix),
                 "operations": _row_reduction(step.shifted_matrix) if include_vectors else [],
                 "rref": _entries(step.rref),
@@ -87,7 +91,7 @@ def _exact_working(text, include_vectors):
 
 def eigen_working(text, matrix, values, vectors):
     order = len(matrix)
-    exact = _exact_working(text, vectors is not None) if order <= MAX_EXACT_SIZE else None
+    exact = _exact_working(text, vectors is not None) if order <= min(SYMBOLIC_MAX_SIZE, MAX_EXACT_SIZE) else None
     triangular = np.array_equal(matrix, np.triu(matrix)) or np.array_equal(matrix, np.tril(matrix))
     method = ("Triangular matrix · the diagonal gives the roots of det(A − λI)."
               if triangular else "Hermitian matrix · the eigenvalues are real and the eigenvectors can be chosen orthonormal."

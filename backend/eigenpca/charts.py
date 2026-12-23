@@ -1,10 +1,7 @@
 """Matplotlib charts in the Group 5 navy / mint / amber style."""
 from __future__ import annotations
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
 import numpy as np
 
 from .pca import PCAResult
@@ -34,7 +31,8 @@ def projection_chart(result: PCAResult, feature_names: list[str] | None = None):
     """Original vs reconstructed points.  Only meaningful as an original-feature
     plot when d == 2; otherwise this is a PC1-PC2 score plot."""
     names = feature_names or [f"Feature {i + 1}" for i in range(result.d)]
-    fig, ax = plt.subplots(figsize=(7.2, 5.4))
+    fig = Figure(figsize=(7.2, 5.4))
+    ax = fig.subplots()
     if result.d == 2:
         original = result.data
         rebuilt = result.reconstruction
@@ -88,7 +86,8 @@ def projection_chart(result: PCAResult, feature_names: list[str] | None = None):
 
 
 def scree_chart(result: PCAResult):
-    fig, ax = plt.subplots(figsize=(7.2, 4.6))
+    fig = Figure(figsize=(7.2, 4.6))
+    ax = fig.subplots()
     x = np.arange(1, result.d + 1)
     colors = [MINT if i < result.k else GRID for i in range(result.d)]
     ax.bar(x, result.eigenvalues, color=colors, edgecolor=TEXT, linewidth=0.6)
@@ -100,7 +99,8 @@ def scree_chart(result: PCAResult):
 
 
 def cumulative_chart(result: PCAResult):
-    fig, ax = plt.subplots(figsize=(7.2, 4.6))
+    fig = Figure(figsize=(7.2, 4.6))
+    ax = fig.subplots()
     x = np.arange(1, result.d + 1)
     ax.plot(x, result.cumulative * 100, color=MINT, marker="o", linewidth=2.5)
     ax.fill_between(x, result.cumulative * 100, color=MINT, alpha=0.18)

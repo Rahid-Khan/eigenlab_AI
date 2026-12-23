@@ -127,7 +127,8 @@ def parse_token(token: str, where: str = "value", *, max_abs: float | None = MAX
     return value
 
 def parse_matrix_text(
-    text: str, *, enforce_classroom_limits: bool = True, preserve_exact: bool | None = None
+    text: str, *, enforce_classroom_limits: bool = True, preserve_exact: bool | None = None,
+    max_order: int | None = None,
 ) -> tuple[np.ndarray, list[list[Fraction | float | complex]]]:
     """Parse comma/whitespace separated rows.
 
@@ -163,6 +164,8 @@ def parse_matrix_text(
                 raise InputError(f"Invalid delimited input at row {line_no}: {exc}.") from exc
         else:
             parts = line.split()
+        if max_order is not None and (len(rows) >= max_order or len(parts) > max_order):
+            raise InputError(f"Matrix order must be at most {max_order}.")
         row = [
             parse_token(part, f"row {line_no}, column {i + 1}", max_abs=max_abs, exact=exact)
             for i, part in enumerate(parts)
@@ -208,13 +211,18 @@ def parse_csv_bytes(data: bytes) -> tuple[np.ndarray, list[list[Fraction]]]:
     return fractions_to_array(rows), rows
 
 
-def fractions_to_array(rows, *, enforce_classroom_limits: bool = True) -> np.ndarray:
-    if enforce_classroom_limits and len(rows) > MAX_ROWS:
-        raise InputError(f"Too many rows ({len(rows)}). The classroom limit is {MAX_ROWS} rows.")
-    if enforce_classroom_limits and rows and len(rows[0]) > MAX_COLS:
-        raise InputError(f"Too many columns ({len(rows[0])}). The classroom limit is {MAX_COLS} columns.")
-    if enforce_classroom_limits and rows and len(rows) * len(rows[0]) > MAX_CELLS:
+def check_classroom_shape(rows: int, columns: int) -> None:
+    if rows > MAX_ROWS:
+        raise InputError(f"Too many rows ({rows}). The classroom limit is {MAX_ROWS} rows.")
+    if columns > MAX_COLS:
+        raise InputError(f"Too many columns ({columns}). The classroom limit is {MAX_COLS} columns.")
+    if rows * columns > MAX_CELLS:
         raise InputError(f"Input is too large. The classroom limit is {MAX_CELLS:,} cells.")
+
+
+def fractions_to_array(rows, *, enforce_classroom_limits: bool = True) -> np.ndarray:
+    if enforce_classroom_limits:
+        check_classroom_shape(len(rows), len(rows[0]) if rows else 0)
     try:
         is_complex = any(isinstance(value, complex) and abs(value.imag) > 0 for row in rows for value in row)
         array = (np.array([[complex(value) for value in row] for row in rows], dtype=complex) if is_complex else np.array([[float(complex(value).real) for value in row] for row in rows], dtype=float))

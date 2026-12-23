@@ -17,7 +17,7 @@ def vibration(k: int = Query(1, ge=1, le=2)):
 def image(request: ImageDemoRequest):
     try:
         return image_demo(request.channels, request.k, request.mode)
-    except (ValueError, TypeError) as exc:
+    except (ValueError, TypeError, OverflowError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 @router.get("/demos/iris-ml")

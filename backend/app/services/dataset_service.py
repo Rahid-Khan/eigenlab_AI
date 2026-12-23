@@ -5,6 +5,8 @@ reference datasets. Everything else is clearly labelled synthetic classroom
 data and must not be presented as measured real-world evidence.
 """
 from __future__ import annotations
+from pathlib import Path
+
 import numpy as np
 from sklearn.datasets import load_digits, load_iris
 
@@ -16,6 +18,12 @@ def _synthetic(seed, n, transform, noise=0.15):
     base = rng.normal(size=(n, len(transform[0])))
     return base @ np.array(transform, dtype=float).T + rng.normal(scale=noise, size=(n, len(transform)))
 
+
+def vibration_sample_text() -> str:
+    path = Path(__file__).resolve().parents[3] / "datasets" / "vibration-eight.csv"
+    return path.read_text(encoding="utf-8").strip()
+
+
 def builtin_datasets() -> list[dict]:
     iris = load_iris()
     digits = load_digits()
@@ -25,9 +33,9 @@ def builtin_datasets() -> list[dict]:
                       [150,165,195,225,190,140],[110,130,160,190,215,175],[80,95,120,150,180,205]], dtype=float)
     return [
         {"id": "vibration", "name": "Machine vibration monitoring", "kind": "synthetic",
-         "provenance": "Synthetic classroom example supplied with Group 5 kit; not measured machine data.",
-         "feature_names": ["Sensor A", "Sensor B"], "units": "mm/s",
-         "text": "1, 2\n2, 1\n4, 5\n5, 4", "labels": ["normal", "normal", "watch", "watch"]},
+         "provenance": "Synthetic classroom vibration readings.",
+         "feature_names": ["Sensor 1", "Sensor 2"], "units": "mm/s",
+         "text": vibration_sample_text(), "labels": []},
         {"id": "iris", "name": "Iris flower classification data", "kind": "real",
          "provenance": "Real reference dataset bundled with scikit-learn (Fisher Iris, 150 flowers).",
          "feature_names": list(iris.feature_names), "units": "cm",
@@ -54,8 +62,6 @@ def builtin_datasets() -> list[dict]:
          "feature_names": ["Visits", "Spend", "Support tickets", "Tenure months"], "units": "mixed",
          "text": _text(np.round(np.abs(customer), 1)), "labels": ["synthetic"] * len(customer)},
     ]
-
-DATASETS = {item["id"]: item["text"] for item in builtin_datasets()}
 
 def list_datasets() -> list[dict]:
     return builtin_datasets()
