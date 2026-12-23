@@ -33,11 +33,20 @@ export type EigenWork = {
   verification: { scale: number; shifted: Matrix | null; product: string[]; target: string[] }[];
 };
 
+
+// Standard textbook notation: sqrt(3) + 4 -> 4 + √3, 4 - sqrt(3) -> 4 − √3, ** -> superscript-ready ^, * -> ·
+export function pretty(value: string): string {
+  let s = value.replace(/sqrt\(([^)]+)\)/g, '√$1').replace(/\*\*/g, '^').replace(/\*/g, '·');
+  const m = s.match(/^(√[\d.]+) \+ (-?[\d.]+)$/);
+  if (m) s = `${m[2]} + ${m[1]}`;
+  return s.replace(/ - /g, ' − ');
+}
+
 function Eigenspace({ root }: { root: Root }) {
   const free = root.free_variables;
   return (
     <>
-      <p>Substitute λ = <strong>{root.value}</strong>. Row-reduce the resulting matrix to find the vectors it sends to zero.</p>
+      <p>Substitute λ = <strong>{pretty(root.value)}</strong>. Row-reduce the resulting matrix to find the vectors it sends to zero.</p>
       <div className="step-matrices">
         <WorkingMatrix label="Substitute λ into A − λI" rows={root.shifted} />
         <WorkingMatrix label="Reduced row echelon form" rows={root.rref} />
@@ -48,7 +57,7 @@ function Eigenspace({ root }: { root: Root }) {
         <p className="muted">This root repeats {root.multiplicity} times but has {root.geometric_multiplicity} independent eigenvector{root.geometric_multiplicity === 1 ? '' : 's'}.</p>
       )}
       <ul>{root.basis.map((basis, i) => (
-        <li key={i}>Divide <strong>({basis.vector.join(', ')})</strong> by its length <strong>{basis.norm}</strong> to get a unit eigenvector.</li>
+        <li key={i}>Divide <strong>({basis.vector.map(pretty).join(', ')})</strong> by its length <strong>{pretty(basis.norm)}</strong> to get a unit eigenvector.</li>
       ))}</ul>
       {root.operations.length > 0 && <details>
         <summary>Show individual row operations</summary>
@@ -86,7 +95,7 @@ export default function EigenWorking({ working, selected, eigenvalue, vectors }:
       shortTitle: 'Eigenvalues',
       title: 'Find the eigenvalues',
       content: exact ? <>
-        {exact.expansion && <p>For this 2 × 2 matrix, multiply along the diagonals and subtract. <code>{exact.expansion} = 0</code></p>}
+        {exact.expansion && <p>For this 2 × 2 matrix, multiply along the diagonals and subtract. <code>{pretty(exact.expansion)} = 0</code></p>}
         {exact.cofactors.length > 0 && <details>
           <summary>See first-row cofactor expansion</summary>
           <WorkingMatrix label="Column, sign, entry, minor determinant"
@@ -98,7 +107,7 @@ export default function EigenWorking({ working, selected, eigenvalue, vectors }:
         </div>
         {roots.length > 0
           ? <p className="step-callout">The eigenvalues are <strong>{roots.map((value) => value.multiplicity > 1
-            ? value.value + ' (multiplicity ' + value.multiplicity + ')' : value.value).join(', ')}</strong>.</p>
+            ? pretty(value.value) + ' (multiplicity ' + value.multiplicity + ')' : pretty(value.value)).join(', ')}</strong>.</p>
           : <p>The solver evaluates the roots numerically and lists them above.</p>}
       </> : <>
         <p>{working.method}</p>
@@ -118,7 +127,7 @@ export default function EigenWorking({ working, selected, eigenvalue, vectors }:
         content: root ? <>
           <label>Exact root{' '}
             <select value={rootIndex} onChange={(event) => setRootIndex(Number(event.target.value))}>
-              {roots.map((item, i) => <option key={item.value} value={i}>λ = {item.value}</option>)}
+              {roots.map((item, i) => <option key={item.value} value={i}>λ = {pretty(item.value)}</option>)}
             </select>
           </label>
           <Eigenspace key={root.value} root={root} />
@@ -133,7 +142,7 @@ export default function EigenWorking({ working, selected, eigenvalue, vectors }:
         title: 'Check the eigenpair',
         content: <>
           {root && root.basis.map((basis, i) => <p className="step-callout" key={i}>
-            For λ = {root.value} and v = ({basis.vector.join(', ')}), multiplying gives Av = ({basis.product.join(', ')}) = λv.
+            For λ = {root.value} and v = ({basis.vector.map(pretty).join(', ')}), multiplying gives Av = ({basis.product.join(', ')}) = λv.
           </p>)}
           {pair && <details open={!root}>
             <summary>Numerical check for λ ≈ {eigenvalue}</summary>
