@@ -12,6 +12,7 @@ from .validation import InputError, validate_observations
 class PCAResult:
     data: np.ndarray
     mean: np.ndarray
+    sample_sd: np.ndarray
     scale: np.ndarray
     standardized: bool
     transformed_input: np.ndarray  # centered (and scaled if requested)
@@ -42,6 +43,21 @@ class PCAResult:
     def d(self) -> int:
         return self.data.shape[1]
 
+    @property
+    def storage(self) -> dict[str, int | float]:
+        scores, weights = self.n * self.k, self.d * self.k
+        scales = self.d if self.standardized else 0
+        raw, stored = self.n * self.d, scores + weights + self.d + scales
+        return {
+            "original_values": raw,
+            "scores_values": scores,
+            "component_weights": weights,
+            "means": self.d,
+            "scales": scales,
+            "total_stored_values": stored,
+            "storage_saving_percent": 100 * (1 - stored / raw),
+        }
+
 
 def _fix_signs(components: np.ndarray) -> np.ndarray:
     components = components.copy()
@@ -69,8 +85,12 @@ def analyze_pca(array, k: int | None = None, target: float = 0.90, standardize: 
         raise InputError("The variance target must be greater than 0% and at most 100%.")
 
     mean = data.mean(axis=0)
-    sample_sd = data.std(axis=0, ddof=1)
-    constant = sample_sd == 0
+    constant = np.all(data == data[0], axis=0)
+    mean[constant] = data[0, constant]
+    centered = data - mean
+    magnitudes = np.max(np.abs(centered), axis=0)
+    normalized = centered / np.where(constant, 1, magnitudes)
+    sample_sd = magnitudes * np.sqrt(np.sum(normalized**2, axis=0) / (n - 1))
     if standardize and np.any(constant):
         cols = ", ".join(str(i + 1) for i in np.where(constant)[0])
         raise InputError(
@@ -78,15 +98,19 @@ def analyze_pca(array, k: int | None = None, target: float = 0.90, standardize: 
             "Remove constant features or turn standardization off."
         )
     scale = sample_sd.copy() if standardize else np.ones(d)
-    X = (data - mean) / scale
+    if standardize and np.any(sample_sd == 0):
+        raise InputError("A sample standard deviation is too small for floating-point arithmetic. Rescale the data.")
+    X = centered / scale
     covariance = X.T @ X / (n - 1)
 
     total_variance = float(np.trace(covariance))
-    if not np.isfinite(total_variance) or total_variance <= 0:
+    if np.all(constant):
         raise InputError(
             "Total variance is zero, so explained-variance percentages are undefined. "
             "At least one feature must vary."
         )
+    if not np.isfinite(total_variance) or total_variance <= 0:
+        raise InputError("Total variance is outside the floating-point range. Rescale the data.")
 
     # Wide data: SVD of the centered matrix avoids forming a large covariance
     # eigendecomposition as the primary path.  full_matrices=True still gives
@@ -125,11 +149,12 @@ def analyze_pca(array, k: int | None = None, target: float = 0.90, standardize: 
 
     # Independent checks: eigen residuals, orthogonality, SVD spectrum, and
     # discarded variance identity in transformed units.
-    eigen_residual = float(
-        np.linalg.norm(covariance @ components - components * eigenvalues)
-        / max(np.linalg.norm(covariance), 1e-300)
-    )
-    singular = np.linalg.svd(X, compute_uv=False)
+    covariance_scale = np.max(np.abs(covariance))
+    scaled_covariance = covariance / covariance_scale
+    eigen_residual = float(np.linalg.norm(scaled_covariance @ components - components * (eigenvalues / covariance_scale))
+                           / np.linalg.norm(scaled_covariance))
+    if d <= n:
+        singular = np.linalg.svd(X, compute_uv=False)
     svd_eigenvalues = np.pad(singular**2 / (n - 1), (0, d - len(singular)))
     discarded = float(np.sum((X - reconstructed_transformed) ** 2) / (n - 1))
     checks = {
@@ -164,6 +189,7 @@ def analyze_pca(array, k: int | None = None, target: float = 0.90, standardize: 
     return PCAResult(
         data=data,
         mean=mean,
+        sample_sd=sample_sd,
         scale=scale,
         standardized=standardize,
         transformed_input=X,

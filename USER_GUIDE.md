@@ -2,18 +2,24 @@
 
 ## Matrix solver
 
-Enter one row per line. You can use comma-separated rows, spaces, tabs, or bracket notation such as `[4 2; 1 3]`. The solver accepts fractions and entries such as `2+3i`, as well as pasted CSV without headers. Every row must have the same length, and the number of rows must equal the number of columns.
+Choose a matrix order and edit the cells. Fractions and values such as `2+3i` are supported. You can also paste a complete comma-separated or tab-separated matrix directly into a grid cell.
 
 Select **Solve matrix**. For the default matrix, the eigenvalues are 5 and 2. Select an eigenvalue to inspect its unit eigenvector and the relative residual. The app reports numerical eigenpairs. A small residual verifies that the displayed eigenvector approximately satisfies Av = λv. A repeated eigenvalue can have fewer independent eigenvectors than its multiplicity.
 
-Open **Step-by-step solution** below the results. Small rational matrices show the exact characteristic polynomial and any roots available through the bounded symbolic calculation. Expand an exact root to see the elementary row operations, free variables, and eigenspace basis. For other inputs, the walkthrough explains the numerical method and checks the selected eigenpair. For larger matrices, the verification tables preview the first eight entries while the residual checks the complete pair.
+Use **Step-by-step solution** below the results. Move through the setup, eigenvalues, eigenvectors, and verification in order, or jump to a step. For supported small rational matrices, choose an exact root to see the shifted matrix, free variables, and eigenvector length. Expand **Show individual row operations** for the detailed reduction.
 
-Uncheck **Include eigenvectors** for large matrices when you need only the eigenvalues. There is no preset order limit.
+Uncheck **Include eigenvectors** when you need only the eigenvalues. See [Limits](LIMITATIONS.md) for the supported matrix orders. For a real 2×2 matrix, drag the transformation control or use Play to compare a vector and its image.
 
-## PCA case study
+## PCA laboratory
 
-Open **PCA case study** and select **Run PCA** on the preloaded eight-window vibration sample. Compare one and two components by changing the component count and running again. The results show retained variance, reconstruction error, and storage including the PCA model.
+Open **PCA laboratory** and select **Run PCA** on the preloaded eight-window vibration sample. Change the component count to compare retained variance, reconstructed readings, and storage including the PCA model.
 
-Paste your own observations in the same workspace. **PCA options** contains variance-target selection and standardization. Expand any section under **Step-by-step PCA** to see the intermediate calculations. Open the principal-components section and select **Work through covariance eigenpairs** to load the covariance matrix into the solver.
+Edit the grid, use **Paste data**, or upload a CSV or TSV. For mixed datasets, **Data preparation** shows which columns will enter PCA. Numbers remain numeric, ISO dates become elapsed days, and categories become separate 0/1 features. Likely identifiers, contact fields, and nearly unique text are excluded by default. Review these choices before running PCA. Blank values require an explicit filling policy or a correction.
 
-Expand **Hand calculation and Python** to see the worked one-component example and its NumPy implementation. Run the code locally using the command in the [README](README.md).
+**PCA options** contains variance-target selection, standardization, and a manual header setting if detection misses a CSV header. Use **Explore the data** to switch between centering, projection, scores, and reconstruction. Pick an observation to compare its coordinates. Each **Step-by-step PCA** stage uses your current data. The **Eigenpairs** step can send the covariance matrix to the matrix solver.
+
+For mixed data, reconstruction and storage metrics describe the numeric features used by PCA. The lab processes up to 500 observations, 100 prepared features, and 20,000 numeric values per run.
+
+## AI application
+
+Open **AI application** to compare the sensor readings, scores, and reconstructions. Expand **How the first window was reconstructed** to see the current values and the NumPy code. **Open this sample in PCA** loads the vibration data and the selected component count into the lab. Download the calculated report for either component count.

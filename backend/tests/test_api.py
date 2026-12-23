@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+from pathlib import Path
 import numpy as np
 import pytest
 from main import app
@@ -90,6 +91,90 @@ def test_vibration_case_study_both_component_counts():
         assert all(result['checks'].values())
         assert np.asarray(result['scores']).shape == (4, k)
     assert client.get('/api/demos/vibration?k=3').status_code == 422
+
+
+@pytest.mark.parametrize(('k', 'retained', 'mse', 'stored'), [
+    (1, 107 / 111 * 100, 0.25, 12),
+    (2, 100, 0, 22),
+])
+def test_active_vibration_case_study(k, retained, mse, stored):
+    dataset = Path(__file__).resolve().parents[2] / 'datasets' / 'vibration-eight.csv'
+    response = client.post('/api/pca/working', json={'text': dataset.read_text(), 'k': k})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    arrays = {name: np.asarray(result[name]) for name in (
+        'observations', 'covariance', 'components', 'scores', 'reconstruction',
+    )}
+    assert arrays['observations'].shape == (8, 2)
+    np.testing.assert_allclose(result['mean'], [5.25, 5.25])
+    np.testing.assert_allclose(arrays['covariance'], np.array([[55.5, 51.5], [51.5, 55.5]]) / 7)
+    values = np.array([107, 4]) / 7
+    np.testing.assert_allclose(result['eigenvalues'], values)
+    directions = arrays['components']
+    np.testing.assert_allclose(np.abs(directions[:, 0]), [2**-0.5, 2**-0.5])
+    np.testing.assert_allclose(directions.T @ directions, np.eye(2), atol=1e-14)
+    np.testing.assert_allclose(arrays['covariance'] @ directions, directions * values)
+    assert arrays['scores'].shape == (8, k)
+    assert result['retained_percent'] == pytest.approx(retained)
+    assert result['mse'] == pytest.approx(mse, abs=1e-14)
+    assert result['rmse'] == pytest.approx(mse**0.5, abs=1e-14)
+    assert result['total_squared_error'] == pytest.approx(mse * 16, abs=1e-14)
+    assert result['pipeline']['storage']['total_stored_values'] == stored
+    assert result['pipeline']['storage']['original_values'] == 16
+    assert all(passed for passed in result['checks'].values() if isinstance(passed, bool))
+    if k == 1:
+        midpoints = arrays['observations'].mean(axis=1)
+        np.testing.assert_allclose(arrays['reconstruction'], np.column_stack((midpoints, midpoints)))
+        assert result['pipeline']['storage']['storage_saving_percent'] == pytest.approx(25)
+    else:
+        np.testing.assert_allclose(arrays['reconstruction'], arrays['observations'])
+
+    report = client.get(f'/api/reports/vibration.md?k={k}')
+    assert report.status_code == 200
+    assert report.headers['content-disposition'].startswith('attachment')
+    assert f'{stored} vs 16 raw' in report.text
+
+
+def test_active_matrix_limits_and_plot_metadata(monkeypatch):
+    import app.api.eigen as endpoint
+
+    monkeypatch.setattr(endpoint, 'MAX_MATRIX_ORDER', 3)
+    monkeypatch.setattr(endpoint, 'MAX_EIGENVECTOR_ORDER', 2)
+    monkeypatch.setattr(endpoint, 'MAX_MATRIX_TEXT_CHARS', 36)
+    small = client.post('/api/eigenvalues', json={'text': '4 2;1 3'}).json()
+    assert small['matrix_2d'] == [[4, 2], [1, 3]]
+    complex_matrix = client.post('/api/eigenvalues', json={'text': 'i,0\n0,-i'}).json()
+    assert 'matrix_2d' not in complex_matrix
+    too_many_vectors = client.post('/api/eigenvalues', json={
+        'text': '1,0,0\n0,1,0\n0,0,1', 'include_vectors': True,
+    })
+    assert too_many_vectors.status_code == 422
+    assert 'Choose eigenvalues only' in too_many_vectors.json()['detail']
+    too_large = client.post('/api/eigenvalues', json={'text': '1,0,0,0'})
+    assert too_large.status_code == 422
+    assert 'order must be at most 3' in too_large.json()['detail']
+    assert client.post('/api/eigenvalues', json={'text': '0' * 37}).status_code == 413
+
+
+def test_optional_image_api_json_for_exact_reconstruction():
+    request = {'channels': [[[100, 100], [100, 100]]], 'k': 1}
+    response = client.post('/api/demos/image', json=request)
+    assert response.status_code == 200
+    assert response.json()['psnr_db'] is None
+    assert response.json()['mse'] == 0
+    request['channels'][0][0][0] = 256
+    assert client.post('/api/demos/image', json=request).status_code == 422
+
+
+def test_pca_verifies_tied_subspaces_and_rejects_decimal_constants():
+    tied = client.post('/api/pca/working', json={'text': '1,0\n-1,0\n0,1\n0,-1', 'k': 1})
+    assert tied.status_code == 200, tied.text
+    assert tied.json()['checks']['Tied positive eigenspaces agree with SVD'] is True
+    constant = client.post('/api/pca/working', json={
+        'text': '0.1,1\n0.1,2\n0.1,3', 'standardize': True,
+    })
+    assert constant.status_code == 422
+    assert 'constant' in constant.json()['detail']
 
 
 def test_eigen_working_shows_factors_row_operations_and_exact_verification():

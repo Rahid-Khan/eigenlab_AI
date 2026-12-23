@@ -1,13 +1,15 @@
 """Reproduce and verify the two-sensor PCA case study with NumPy."""
 
 import argparse
+from pathlib import Path
 
 import numpy as np
 
 
 def main(k: int) -> None:
     # Each row is one time window. Both sensors report RMS vibration in mm/s.
-    readings = np.array([[1, 2], [2, 1], [4, 5], [5, 4], [6, 7], [7, 6], [8, 9], [9, 8]], dtype=float)
+    source = Path(__file__).resolve().parents[3] / "datasets" / "vibration-eight.csv"
+    readings = np.loadtxt(source, delimiter=",")
     mean = readings.mean(axis=0)
     centered = readings - mean
     covariance = centered.T @ centered / (len(readings) - 1)

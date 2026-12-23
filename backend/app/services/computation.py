@@ -14,7 +14,8 @@ import numpy as np
 import sympy as sp
 
 from eigenpca import InputError, analyze_eigen, analyze_pca, identify_properties, matrix_tools, parse_matrix_text
-from eigenpca.validation import fractions_to_array, parse_token
+from eigenpca.validation import check_classroom_shape, fractions_to_array, parse_token
+from app.core.config import MAX_INPUT_CHARS
 from app.core.exceptions import bad_request as _bad_request
 from app.engines.eigen_modes import solving_method, sparse_subset
 from app.engines.verification_engine import verify_eigen, verify_pca
@@ -179,7 +180,7 @@ def compute_eigen(request: MatrixRequest) -> dict[str, Any]:
         {"title": "8. Factorize when possible", "latex": (sp.latex(exact.factored) + "=0") if exact.factored is not None else None},
         {"title": "9. Solve characteristic equation", "latex": None},
         {"title": "10. Eigenvalues and multiplicities", "latex": None},
-        {"title": "11. Verify Av = λv residuals", "latex": rf"\max_j \|Av_j-\lambda_j v_j\|/\|A\| pprox {float(np.max(residuals)):.3g}" if len(residuals) else None},
+        {"title": "11. Verify Av = λv residuals", "latex": rf"\max_j \frac{{\|Av_j-\lambda_j v_j\|}}{{\|A\|_F+|\lambda_j|}} \approx {float(np.max(residuals)):.3g}" if len(residuals) else None},
     ]
     derivation = [
         {"latex": r"Av=\lambda v", "text": "Fundamental eigenvalue equation."},
@@ -323,6 +324,8 @@ def compute_eigen(request: MatrixRequest) -> dict[str, Any]:
 
 def _preprocess_dataset(request: PCARequest):
     """Feature selection + explicit missing-value handling + dataset profile."""
+    if len(request.text) > MAX_INPUT_CHARS:
+        raise InputError(f"Dataset text must be at most {MAX_INPUT_CHARS:,} characters.")
     lines = [line for line in request.text.removeprefix("\ufeff").splitlines() if line.strip()]
     rows = []
     for index, line in enumerate(lines, start=1):
@@ -336,6 +339,7 @@ def _preprocess_dataset(request: PCARequest):
     if not rows:
         raise InputError("Enter at least one dataset row.")
     width = max(len(row) for row in rows)
+    check_classroom_shape(len(rows), width)
     rows = [row + [""] * (width - len(row)) for row in rows]
     selected = request.selected_features or list(range(width))
     if not selected or any(i < 0 or i >= width for i in selected):
@@ -416,7 +420,7 @@ def compute_pca(request: PCARequest, *, include_exports: bool = True) -> dict[st
         "units": request.units,
         "observations": _matrix(result.data),
         "mean": _vector(result.mean),
-        "sample_sd": _vector(result.data.std(axis=0, ddof=1)),
+        "sample_sd": _vector(result.sample_sd),
         "scale": _vector(result.scale),
         "standardized": result.standardized,
         "transformed_input": _matrix(result.transformed_input),
@@ -467,13 +471,7 @@ def compute_pca(request: PCARequest, *, include_exports: bool = True) -> dict[st
                 "Moderate" if result.retained_share >= 0.80 else "Low — consider more components"
             ),
             "storage": {
-                "original_values": int(result.n * result.d),
-                "scores_values": int(result.n * result.k),
-                "component_weights": int(result.d * result.k),
-                "means": int(result.d),
-                "scales": int(result.d) if result.standardized else 0,
-                "total_stored_values": int(result.n * result.k + result.d * result.k + result.d + (result.d if result.standardized else 0)),
-                "storage_saving_percent": float((1 - (result.n * result.k + result.d * result.k + result.d + (result.d if result.standardized else 0)) / max(result.n * result.d, 1)) * 100),
+                **result.storage,
                 "note": "Feature reduction, retained variance and storage savings are different quantities.",
             },
         },
@@ -481,7 +479,7 @@ def compute_pca(request: PCARequest, *, include_exports: bool = True) -> dict[st
 
     verification = {
         **result.checks,
-        **verify_pca(result.data, result.eigenvalues, result.shares, result.scale),
+        **verify_pca(result.transformed_input, result.eigenvalues, result.shares, result.components),
         "eigen_residual": result.eigen_residual,
     }
     payload["checks"] = verification

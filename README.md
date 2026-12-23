@@ -1,6 +1,6 @@
-# Eigenvalues and Eigenvectors and Their Applications
+# EigenLab AI
 
-An algebra project on principal component analysis (PCA). The matrix solver computes and verifies eigenpairs. The case study uses PCA to extract features and compress paired vibration-sensor readings from a machine.
+**Eigenvalues and Eigenvectors and Their Applications.** A local linear algebra lab for calculating eigenpairs and exploring how PCA extracts features, reduces dimensions, and compresses paired vibration readings.
 
 ## Run locally
 
@@ -18,9 +18,9 @@ Open [the local app](http://127.0.0.1:8010/). To start it again, run only the la
 
 ## Demonstrate the project
 
-1. Use **Matrix solver** to enter a real or complex square matrix. Eigenvalues repeat according to algebraic multiplicity. Selecting an eigenvalue displays its unit right eigenvector and relative residual when vectors are enabled. Uncheck **Include eigenvectors** when only the full spectrum is needed.
-2. Use **PCA case study** to compare one or two scores per vibration window. With one component, the eight-window sample retains 96.4% of the variance and stores 12 values instead of 16, including the PCA model. The reconstruction MSE is 0.25 (mm/s)². The app includes the hand calculation, NumPy implementation, and verification.
-3. Execute the same Python code shown in the app from the project root.
+1. Open **Matrix solver** for numerical eigenpairs, exact working when supported, and an interactive 2×2 transformation.
+2. Open **PCA laboratory** for intermediate matrices, projection and reconstruction charts, and custom data. The **AI application** shows the eight-window sample. One component retains 96.4% of the variance and stores 12 values instead of 16 including the PCA model. The reconstruction MSE is 0.25 (mm/s)².
+3. Run the sample's independent NumPy verification from the project root.
 
 ```powershell
 backend\.venv\Scripts\python.exe frontend\src\lessons\vibration_pca.py
@@ -29,7 +29,7 @@ backend\.venv\Scripts\python.exe frontend\src\lessons\vibration_pca.py --compone
 
 On Linux or macOS, use `backend/.venv/bin/python frontend/src/lessons/vibration_pca.py` with the same options.
 
-[User guide](USER_GUIDE.md) · [Limits](LIMITATIONS.md) · [API](API.md)
+[User guide](USER_GUIDE.md) · [Project report](docs/PROJECT_REPORT.md) · [Limits](LIMITATIONS.md) · [API](API.md)
 
 ## Development checks
 

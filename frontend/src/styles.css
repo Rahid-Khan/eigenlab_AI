@@ -11,10 +11,10 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; line-height: 1.55; }
-h1, h2, h3, h4 { font-family: Manrope, Inter, sans-serif; line-height: 1.2; }
+h1, h2, h3, h4 { font-family: Inter, system-ui, sans-serif; line-height: 1.2; }
 h3, h4 { margin: 0 0 .7rem; }
 button, select, textarea, input { font: inherit; color: inherit; }
-button, select, textarea, input[type="number"] {
+button, select, textarea, input[type="number"], input[type="text"], input:not([type]) {
   border: 1px solid var(--border);
   background: var(--card);
   border-radius: 8px;

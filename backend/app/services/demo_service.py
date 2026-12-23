@@ -30,12 +30,22 @@ def vibration_demo(k: int = 1) -> dict:
 def image_demo(channels: list, k: int, mode: str) -> dict:
     """PCA per channel: image rows are observations, columns are features."""
     started = time.perf_counter()
+    if mode not in {"grayscale", "rgb"} or len(channels) != (1 if mode == "grayscale" else 3):
+        raise ValueError("Supply one grayscale channel or three RGB channels.")
+    rows = len(channels[0]) if isinstance(channels[0], list) else 0
+    first_row = channels[0][0] if rows else None
+    cols = len(first_row) if isinstance(first_row, list) else 0
+    if not (2 <= rows <= 256 and 2 <= cols <= 256):
+        raise ValueError("Image dimensions must be between 2 and 256 pixels per side.")
+    if any(not isinstance(channel, list) or len(channel) != rows or
+           any(not isinstance(row, list) or len(row) != cols for row in channel)
+           for channel in channels):
+        raise ValueError("Image channels must have the same rectangular dimensions.")
+    if any(type(pixel) not in {int, float} or not 0 <= pixel <= 255
+           for channel in channels for row in channel for pixel in row):
+        raise ValueError("Image samples must be finite numbers between 0 and 255.")
     arrays = [np.array(channel, dtype=float) for channel in channels]
-    if not arrays or any(a.ndim != 2 for a in arrays):
-        raise ValueError("Image channels must be 2D numerical arrays.")
-    shape = arrays[0].shape
-    if any(a.shape != shape for a in arrays) or min(shape) < 2 or max(shape) > 256:
-        raise ValueError("Image dimensions must match across channels and be between 2 and 256 pixels per side after resizing.")
+    shape = rows, cols
     k = max(1, min(k, min(shape)))
     reconstructed_channels, retained = [], []
     for array in arrays:
@@ -51,8 +61,8 @@ def image_demo(channels: list, k: int, mode: str) -> dict:
     original = np.stack(arrays)
     reconstructed = np.stack(reconstructed_channels)
     mse = float(np.mean((original - reconstructed) ** 2))
-    psnr = float(10 * np.log10(255**2 / mse)) if mse > 0 else float("inf")
-    rows, cols = shape
+    # Exact reconstruction has infinite PSNR, represented by JSON null.
+    psnr = float(10 * (np.log10(255**2) - np.log10(mse))) if mse > 0 else None
     channel_count = len(arrays)
     original_values = rows * cols * channel_count
     stored_values = channel_count * (rows * k + k * cols + cols)

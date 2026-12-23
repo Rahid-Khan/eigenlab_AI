@@ -3,16 +3,15 @@ import type { FormEvent } from 'react';
 import { postJson } from '../../services/api';
 import EigenWorking from './EigenWorking';
 import type { EigenWork } from './EigenWorking';
+import MatrixEditor from './MatrixEditor';
+import MatrixTransform from './MatrixTransform';
+import './eigen.css';
 
-const examples = {
-  'Two real eigenvalues': '4, 2\n1, 3',
-  'Rotation with complex eigenvalues': '0, -1\n1, 0',
-  '3 × 3 triangular matrix': '2, 1, 0\n0, 3, 2\n0, 0, 4',
-};
+const defaultMatrix = '4, 2\n1, 3';
 
 type Complex = { real: number; imaginary: number };
 type Eigenvector = { entries: Complex[]; relative_residual: number };
-type Spectrum = { order: number; eigenvalues: Complex[]; eigenvectors?: Eigenvector[]; working?: EigenWork };
+type Spectrum = { order: number; eigenvalues: Complex[]; eigenvectors?: Eigenvector[]; working?: EigenWork; matrix_2d?: number[][] };
 
 function format({ real, imaginary }: Complex) {
   const number = (value: number) => Number(value.toPrecision(15)).toString();
@@ -23,9 +22,10 @@ function format({ real, imaginary }: Complex) {
   return number(real) + (imaginary < 0 ? ' − ' : ' + ') + term;
 }
 
-export default function SpectrumSolver({ initialMatrix = examples['Two real eigenvalues'] }: { initialMatrix?: string }) {
+export default function SpectrumSolver({ initialMatrix = defaultMatrix }: { initialMatrix?: string }) {
   const [matrix, setMatrix] = useState(initialMatrix);
   const [includeVectors, setIncludeVectors] = useState(true);
+  const [includeWorking, setIncludeWorking] = useState(true);
   const [selected, setSelected] = useState(0);
   const [result, setResult] = useState<Spectrum | null>(null);
   const [error, setError] = useState('');
@@ -57,7 +57,7 @@ export default function SpectrumSolver({ initialMatrix = examples['Two real eige
       const spectrum = await postJson<Spectrum>('/api/eigenvalues', {
         text: matrix,
         include_vectors: includeVectors,
-        include_working: true,
+        include_working: includeWorking,
       }, controller.signal);
       if (!controller.signal.aborted) {
         setSelected(0);
@@ -74,45 +74,38 @@ export default function SpectrumSolver({ initialMatrix = examples['Two real eige
   }
 
   const vector = result?.eigenvectors?.[selected];
+  const directions = result?.matrix_2d ? (result.eigenvectors ?? []).map(({ entries }, index): [number, number] | undefined => {
+    if (result.eigenvalues[index].imaginary || entries.some((entry) => entry.imaginary)) return;
+    return [entries[0].real, entries[1].real];
+  }) : [];
 
   return (
     <main className="spectrum-main">
-      <h2>Matrix solver</h2>
-      <p>Find the values λ and directions v that satisfy Av = λv.</p>
+      <h1>Matrix solver</h1>
+      <p>Find eigenvalues and eigenvectors for a square matrix.</p>
       <div className="spectrum-workspace">
         <form className="spectrum-panel" onSubmit={solve}>
-          <label htmlFor="spectrum-matrix">Square matrix</label>
-          <p id="spectrum-format" className="muted">
-            Enter one row per line. Separate entries with commas or spaces.
-          </p>
-          <textarea
-            id="spectrum-matrix"
-            aria-describedby="spectrum-format"
-            value={matrix}
-            onChange={(event) => edit(event.target.value)}
-            rows={5}
-            spellCheck={false}
-            required
-          />
-          <label className="vector-option">
-            <input type="checkbox" checked={includeVectors} onChange={(event) => {
-              clear();
-              setIncludeVectors(event.target.checked);
-            }} />
-            Include eigenvectors
-          </label>
+          <MatrixEditor value={matrix} initialValue={initialMatrix} onChange={edit} />
+          <div className="eigen-solve-options">
+            <label className="vector-option">
+              <input type="checkbox" checked={includeVectors} onChange={(event) => {
+                clear();
+                setIncludeVectors(event.target.checked);
+              }} />
+              Include eigenvectors
+            </label>
+            <label className="vector-option">
+              <input type="checkbox" checked={includeWorking} onChange={(event) => {
+                clear();
+                setIncludeWorking(event.target.checked);
+              }} />
+              Show mathematical working
+            </label>
+          </div>
           <div className="spectrum-actions">
             <button className="primary" disabled={loading || !matrix.trim()}>
               {loading ? 'Solving…' : 'Solve matrix'}
             </button>
-            <select
-              aria-label="Load an example"
-              value=""
-              onChange={(event) => edit(examples[event.target.value as keyof typeof examples])}
-            >
-              <option value="" disabled>Load an example</option>
-              {Object.keys(examples).map((example) => <option key={example}>{example}</option>)}
-            </select>
           </div>
           {error && <p className="error" role="alert">{error}</p>}
         </form>
@@ -121,7 +114,7 @@ export default function SpectrumSolver({ initialMatrix = examples['Two real eige
           {result ? (
             <>
               <p className="muted" role="status">
-                {result.order} × {result.order} matrix · Numerical results
+                {result.order} × {result.order} matrix{result.working?.exact && ' · Exact working available'}
               </p>
               <ol className="spectrum-values">
                 {result.eigenvalues.map((value, index) => <li key={index}>{format(value)}</li>)}
@@ -139,9 +132,6 @@ export default function SpectrumSolver({ initialMatrix = examples['Two real eige
                   </label>
                   <p className="vector-entries">({vector.entries.map(format).join(', ')})</p>
                   <p>Relative residual for Av = λv{' '}<strong>{vector.relative_residual.toExponential(2)}</strong></p>
-                  <p className="muted">
-                    A residual near zero verifies the pair numerically. Repeated eigenvalues may share an eigendirection.
-                  </p>
                 </section>
               )}
             </>
@@ -155,6 +145,13 @@ export default function SpectrumSolver({ initialMatrix = examples['Two real eige
         selected={selected}
         eigenvalue={format(result.eigenvalues[selected])}
         vectors={Boolean(result.eigenvectors)}
+      />}
+      {result?.matrix_2d && <MatrixTransform
+        matrix={result.matrix_2d}
+        directions={directions.filter((direction): direction is [number, number] => Boolean(direction))}
+        selectedDirection={directions[selected]}
+        eigenvalue={result.eigenvalues[selected].real}
+        complexSpectrum={result.eigenvalues.some((value) => Boolean(value.imaginary))}
       />}
     </main>
   );

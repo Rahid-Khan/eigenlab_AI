@@ -48,3 +48,23 @@ In the eight-window synthetic vibration example, retaining one component stores 
 ## Simplified workspace update
 
 The standalone slides were removed. The TypeScript check, production build, and all five browser tests passed. The browser suite verified the two-view navigation, the PCA sample with one and two components, custom inputs, covariance transfer, and the mobile layout. Both runs of the updated eight-window NumPy sample passed all four mathematical checks.
+
+## Academic lab redesign
+
+The repository audit found two active workspaces, unused visualization and history code, duplicated four-window examples, and older reports that still attributed 90% retained variance to the active example. The redesign keeps one canonical eight-window dataset and archives the old report and inactive frontend experiments. Compatibility endpoints continue to cover earlier examples.
+
+- Backend pytest suite passed **112 tests**. The remaining warning is the Starlette test client deprecation.
+- Edge Playwright passed **9 tests**, including matrix editing and transformation, CSV and custom PCA, covariance transfer, the report download, theme persistence, and full-screen presentation.
+- Installed from the npm lockfile, type-checked, and built the production app. Both standalone NumPy PCA runs passed their independent checks.
+- Captured each of the five views at widths of 320, 1366, 1440, and 1920 pixels. The capture checks verified no horizontal page overflow, browser errors, or failed HTTP responses.
+
+Local FastAPI request timings with one OpenBLAS thread, measured as the median of five requests per case:
+
+| Input | Operation | Median |
+| --- | --- | ---: |
+| 2 × 2 | Eigenpairs with exact working | 15.2 ms |
+| 256 × 256 | Dense eigenpairs | 872.3 ms |
+| 512 × 512 | Dense eigenvalues | 1009.6 ms |
+| 8 × 2 | Vibration PCA | 6.1 ms |
+
+The first worked 2 × 2 request took 303.4 ms. Dense benchmarks include API serialization. The 256 × 256 eigenvector response was approximately 4.1 MB.

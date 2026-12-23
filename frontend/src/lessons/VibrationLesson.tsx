@@ -1,31 +1,49 @@
+import { useState } from 'react';
 import pythonCode from './vibration_pca.py?raw';
-import PcaWorking from './PcaWorking';
+import { displayNumber, useVibrationResult, VibrationMetrics, VibrationRows } from './VibrationResult';
 
-export default function VibrationLesson({ onInspectCovariance }: {
-  onInspectCovariance: (matrix: number[][]) => void;
-}) {
+export default function VibrationLesson({ onOpenSample }: { onOpenSample: (components: number) => void }) {
+  const [k, setK] = useState(1);
+  const { result, error, retry } = useVibrationResult(k);
+
   return (
     <main className="spectrum-main lesson-main">
-      <h2>PCA for machine vibration</h2>
-      <p>
-        Two sensors measure the same machine. Can one score per time window capture
-        their shared movement and still let us estimate both readings?
-      </p>
-      <PcaWorking onInspectCovariance={onInspectCovariance} />
-      <details className="spectrum-panel lesson-panel study-reference">
-        <summary>Hand calculation and Python</summary>
-        <ol className="manual-steps">
-          <li><strong>Center the readings.</strong> Each sensor totals 42 across eight windows. Subtract the mean, 42/8 = 5.25, from every reading.</li>
-          <li><strong>Calculate covariance.</strong> The centered sums of squares are 55.5 for both sensors. The cross-product sum is 51.5. Divide by 7 to get C = [[55.5, 51.5], [51.5, 55.5]]/7.</li>
-          <li><strong>Find the principal direction.</strong> The roots of (55.5/7 − λ)² − (51.5/7)² = 0 are 107/7 and 4/7. The leading eigenvector is (1, 1)/√2 because both coordinates move together.</li>
-          <li><strong>Project and reconstruct.</strong> The first centered reading is (−4.25, −3.25). Its score is −7.5/√2. Multiply by (1, 1)/√2 and add the means to get (1.5, 1.5). Each original reading differs from its estimate by 0.5 mm/s.</li>
-          <li><strong>Check the result.</strong> The first component retains 107/111 ≈ 96.4% of the variance. The squared errors sum to 4, so MSE is 4/16 = 0.25 (mm/s)². The discarded variance is 4/7.</li>
-        </ol>
+      <h1>Machine vibration and PCA</h1>
+      <p>Compare one or two PCA features for a pair of vibration sensors.</p>
+      <section className="spectrum-panel lesson-panel" aria-labelledby="vibration-results" aria-busy={!result && !error}>
+        <div className="lab-panel-heading">
+          <div><h2 id="vibration-results">Vibration sample</h2><p className="muted">Synthetic sensor readings in mm/s.</p></div>
+          <label>Components to keep{' '}
+            <select aria-label="Components to keep" value={k} onChange={(event) => { retry(); setK(Number(event.target.value)); }}>
+              <option value={1}>1 component</option>
+              <option value={2}>2 components</option>
+            </select>
+          </label>
+        </div>
+        {error && <><p className="error" role="alert">{error}</p><button onClick={retry}>Retry PCA</button></>}
+        {!result && !error && <p role="status">Calculating PCA…</p>}
+        {result && <>
+          <VibrationMetrics result={result} />
+          <VibrationRows result={result} />
+          <div className="spectrum-actions">
+            <button type="button" className="primary" onClick={() => onOpenSample(result.k)}>Open this sample in PCA</button>
+            <a className="lab-button" href={`/api/reports/vibration.md?k=${result.k}`} download>Download case study report</a>
+          </div>
+        </>}
+      </section>
+      {result && <details className="spectrum-panel lesson-panel study-reference">
+        <summary>How the first window was reconstructed</summary>
+        <dl className="lesson-metrics example-metrics">
+          <div><dt>Original readings</dt><dd>{result.observations[0].map(displayNumber).join(', ')}</dd></div>
+          <div><dt>Subtract the sensor means</dt><dd>{result.pipeline.centered[0].map(displayNumber).join(', ')}</dd></div>
+          <div><dt>Project onto {result.k === 1 ? 'the first component' : `the first ${result.k} components`}</dt><dd>{result.scores[0].map(displayNumber).join(', ')}</dd></div>
+          <div><dt>Reconstruct and add the means</dt><dd>{result.reconstruction[0].map(displayNumber).join(', ')}</dd></div>
+        </dl>
         <details>
           <summary>View the NumPy code</summary>
           <pre className="lesson-code"><code>{pythonCode}</code></pre>
         </details>
-      </details>
+      </details>}
     </main>
   );
 }

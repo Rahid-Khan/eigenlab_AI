@@ -124,7 +124,6 @@ def pca_report_markdown(result: PCAResult, feature_names: list[str], units: str 
 
 **Course:** Linear Algebra — BS Computer Science (AI)  
 **Group leader:** Faizul Hasnain  
-**Members / roll numbers:** [Fill in actual names and roll numbers]
 
 ## Problem and assumptions
 
@@ -150,6 +149,7 @@ Numerical method: {result.method}.
 - Observations: {result.n}; features: {result.d}; retained components k: {result.k}
 - Retained variance: {result.retained_share * 100:.4f}%
 - MSE: {result.mse:.8g}; RMSE: {result.rmse:.8g}; total squared error: {result.total_squared_error:.8g}
+- Stored numeric values, including model: {result.storage['total_stored_values']} vs {result.storage['original_values']} raw
 
 ### Variance by component
 
@@ -196,8 +196,7 @@ Numerical method: {result.method}.
 
 ## Reproducibility
 
-Run `python -m pytest -q`, then launch the app with the supplied Windows launcher or
-`streamlit run app.py`. Exported CSV arrays accompany this report in the application download.
+See the repository README for command-line startup and the NumPy sample.
 """
 
 
