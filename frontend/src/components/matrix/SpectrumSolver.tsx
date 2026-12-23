@@ -152,18 +152,18 @@ export default function SpectrumSolver({ initialMatrix = examples['Two real eige
           )}
         </section>
       </div>
+      {result?.working && <EigenWorking
+        working={result.working}
+        selected={selected}
+        eigenvalue={format(result.eigenvalues[selected])}
+        vectors={Boolean(result.eigenvectors)}
+      />}
       {result?.matrix_2d && <MatrixTransform
         matrix={result.matrix_2d}
         directions={directions.filter((direction): direction is [number, number] => Boolean(direction))}
         selectedDirection={directions[selected]}
         eigenvalue={result.eigenvalues[selected].real}
         complexSpectrum={result.eigenvalues.some((value) => Boolean(value.imaginary))}
-      />}
-      {result?.working && <EigenWorking
-        working={result.working}
-        selected={selected}
-        eigenvalue={format(result.eigenvalues[selected])}
-        vectors={Boolean(result.eigenvectors)}
       />}
     </main>
   );

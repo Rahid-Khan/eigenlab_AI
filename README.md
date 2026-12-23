@@ -20,7 +20,7 @@ Open [the local app](http://127.0.0.1:8010/). To start it again, run only the la
 
 1. Open **Matrix solver** for numerical eigenpairs, exact working when supported, and an interactive 2×2 transformation.
 2. Open **PCA laboratory** for intermediate matrices, projection and reconstruction charts, and custom data. The **AI application** shows the eight-window sample. One component retains 96.4% of the variance and stores 12 values instead of 16 including the PCA model. The reconstruction MSE is 0.25 (mm/s)².
-3. Use **Presentation** for a short classroom walkthrough. Run the sample's independent NumPy verification from the project root.
+3. Run the sample's independent NumPy verification from the project root.
 
 ```powershell
 backend\.venv\Scripts\python.exe frontend\src\lessons\vibration_pca.py

@@ -8,12 +8,11 @@ export default function VibrationLesson() {
 
   return (
     <main className="spectrum-main lesson-main">
-      <h1>AI-based vibration feature extraction</h1>
-      <p>Two sensors measure the same machine. Can one score per window capture their shared movement and still let us estimate both readings?</p>
-      <p className="lab-pipeline">Two vibration sensors → Paired readings → PCA scores → Potential monitoring input</p>
+      <h1>Machine vibration and PCA</h1>
+      <p>See how two vibration readings can become one feature for machine monitoring.</p>
       <section className="spectrum-panel lesson-panel" aria-labelledby="vibration-results" aria-busy={!result && !error}>
         <div className="lab-panel-heading">
-          <div><h2 id="vibration-results">Machine vibration experiment</h2><p className="muted">Eight synthetic windows. Readings are in mm/s.</p></div>
+          <div><h2 id="vibration-results">Vibration sample</h2><p className="muted">Eight synthetic windows, measured in mm/s.</p></div>
           <label>Components to keep{' '}
             <select aria-label="Components to keep" value={k} onChange={(event) => { retry(); setK(Number(event.target.value)); }}>
               <option value={1}>1 component</option>

@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PcaResult } from './PcaWorking';
 
 type Point = [number, number];
-type PlotMode = 'projection' | 'features' | 'scores';
+type PlotMode = 'center' | 'projection' | 'features' | 'scores';
 const fmt = (value: number) => Number(value.toPrecision(4)).toString();
 const xy = (rows: number[][]): Point[] => rows.map((row) => [row[0], row[1] ?? 0]);
 const halfPlot = 100;
 const middle: Point = [148, 126];
 
-function CartesianPlot({ originals, estimates, directions, progress, xLabel, yLabel, originalLabel, estimateLabel, scoreMode }: {
+function CartesianPlot({ originals, estimates, directions, progress, xLabel, yLabel, originalLabel, estimateLabel, scoreMode, selected, onSelect }: {
   originals: Point[];
   estimates?: Point[];
   directions?: Point[];
@@ -18,6 +18,8 @@ function CartesianPlot({ originals, estimates, directions, progress, xLabel, yLa
   originalLabel: string;
   estimateLabel?: string;
   scoreMode?: boolean;
+  selected: number;
+  onSelect: (index: number) => void;
 }) {
   const coordinates = [...originals, ...(estimates ?? []), [0, 0] as Point];
   const minX = Math.min(...coordinates.map((point) => point[0]));
@@ -61,12 +63,14 @@ function CartesianPlot({ originals, estimates, directions, progress, xLabel, yLa
               y1={toY(originals[index][1])} y2={toY(y)} />
           ))}
           {originals.map(([x, y], index) => (
-            <circle className={scoreMode ? 'plot-score' : 'plot-original'} key={index} cx={toX(x)} cy={toY(y)} r={3.2}>
+            <circle className={scoreMode ? 'plot-score' : 'plot-original'} key={index} cx={toX(x)} cy={toY(y)}
+              r={selected === index ? 4.8 : 3.2} onClick={() => onSelect(index)}>
               <title>{originalLabel + ' ' + (index + 1) + ': (' + fmt(x) + ', ' + fmt(y) + ')'}</title>
             </circle>
           ))}
           {interpolated?.map(([x, y], index) => (
-            <rect className="plot-estimate" key={index} x={toX(x) - 2.6} y={toY(y) - 2.6} width={5.2} height={5.2}>
+            <rect className={selected === index ? 'plot-estimate plot-highlight' : 'plot-estimate'}
+              key={index} x={toX(x) - 2.6} y={toY(y) - 2.6} width={5.2} height={5.2} onClick={() => onSelect(index)}>
               <title>{estimateLabel + ' ' + (index + 1) + ': (' + fmt(x) + ', ' + fmt(y) + ')'}</title>
             </rect>
           ))}
@@ -140,34 +144,38 @@ export function CovarianceHeatmap({ covariance, names }: { covariance: number[][
 }
 
 function VariancePlot({ result }: { result: PcaResult }) {
-  const [scree, setScree] = useState(false);
-  const source = scree ? result.eigenvalues : result.shares_percent;
+  const [metric, setMetric] = useState<'variance' | 'cumulative' | 'eigenvalues'>('variance');
+  const scree = metric === 'eigenvalues';
+  const source = scree ? result.eigenvalues : metric === 'cumulative' ? result.cumulative_percent : result.shares_percent;
   const visible = source.slice(0, 12);
   const max = scree ? Math.max(...visible) : 100;
   return (
-    <article className="spectrum-panel">
+    <article className="spectrum-panel variance-panel">
       <div className="pca-plot-header">
         <h3>{scree ? 'Scree plot' : 'Explained variance'}</h3>
         <label className="pca-inline-control">Metric
-          <select value={scree ? 'eigenvalues' : 'variance'} onChange={(event) => setScree(event.target.value === 'eigenvalues')}>
+          <select value={metric} onChange={(event) => setMetric(event.target.value as typeof metric)}>
             <option value="variance">Variance share</option>
+            <option value="cumulative">Cumulative variance</option>
             <option value="eigenvalues">Eigenvalues</option>
           </select>
         </label>
       </div>
-      <ol className="pca-bars" aria-label={scree ? 'Eigenvalues by component' : 'Explained variance by component'}>
+      <ol className="pca-bars" aria-label={scree ? 'Eigenvalues by component' : metric === 'cumulative' ? 'Cumulative explained variance' : 'Explained variance by component'}>
         {visible.map((value, index) => (
           <li key={index}>
             <span>PC {index + 1}</span>
             <span className="pca-bar-track" aria-hidden="true">
-              <span className={index < result.k ? 'retained' : ''} style={{ width: (max ? 100 * value / max : 0) + '%' }} />
+              <span className={index < result.k ? 'retained' : ''} style={{ width: (max ? Math.min(100, 100 * value / max) : 0) + '%' }} />
             </span>
             <span>{fmt(value)}{!scree && '%'}{index < result.k && ' · kept'}</span>
           </li>
         ))}
       </ol>
       {source.length > visible.length && <p className="muted">Showing the first {visible.length} of {source.length} components.</p>}
-      <p className="muted">Larger eigenvalues identify directions that explain more of the dataset’s variance.</p>
+      <p className="muted">{metric === 'cumulative'
+        ? 'Each bar includes the variance from that component and all earlier components.'
+        : 'Darker bars mark the components kept in the reduced data.'}</p>
     </article>
   );
 }
@@ -176,11 +184,13 @@ export default function PcaPlots({ result }: { result: PcaResult | null }) {
   const twoFeatures = result?.feature_names.length === 2;
   const [view, setView] = useState<PlotMode>('projection');
   const mode = view === 'projection' && !twoFeatures ? 'scores' : view;
+  const [observation, setObservation] = useState(0);
   const [progress, setProgress] = useState(1);
   const [playing, setPlaying] = useState(false);
   const animationValue = useRef(1);
   const points = useMemo(() => {
     if (!result) return null;
+    if (mode === 'center') return { originals: xy(result.observations), estimates: xy(result.pipeline.centered) };
     if (mode === 'features') {
       return { originals: xy(result.observations), estimates: xy(result.reconstruction) };
     }
@@ -219,34 +229,41 @@ export default function PcaPlots({ result }: { result: PcaResult | null }) {
 
   if (!result || !points) return null;
 
+  const index = Math.min(observation, result.observations.length - 1);
   const originalLabel = mode === 'projection' ? (result.standardized ? 'Standardized observations' : 'Centered observations')
     : mode === 'scores' ? 'Principal-component scores' : 'Original observations';
   const xLabel = mode === 'scores' ? 'PC 1' : result.feature_names[0];
   const yLabel = mode === 'scores' ? (result.k > 1 ? 'PC 2' : undefined) : result.feature_names[1];
+  const estimateLabel = mode === 'projection' ? 'Projection' : mode === 'features' ? 'Reconstruction' : mode === 'center' ? 'After centering' : undefined;
+  const animated = mode === 'projection' || mode === 'center';
+  const modes: { value: PlotMode; label: string }[] = [
+    { value: 'center', label: 'Center data' },
+    ...(twoFeatures ? [{ value: 'projection' as const, label: 'Project' }] : []),
+    { value: 'scores', label: 'View scores' },
+    { value: 'features', label: 'Reconstruct' },
+  ];
+  const formatPoint = (point: Point) => yLabel ? `(${point.map(fmt).join(', ')})` : fmt(point[0]);
 
   return (
     <div className="spectrum-workspace pca-plots">
-      <article className="spectrum-panel">
-        <div className="pca-plot-header">
-          <h3>Feature geometry</h3>
-          <label className="pca-inline-control">View
-            <select value={mode} onChange={(event) => {
+      <article className="spectrum-panel geometry-panel" aria-label="Interactive PCA chart">
+        <h3>Explore the data</h3>
+        <div className="pca-view-controls" role="group" aria-label="Chart view">
+          {modes.map((item) => (
+            <button key={item.value} type="button" aria-pressed={mode === item.value} onClick={() => {
               seek(1);
-              setView(event.target.value as PlotMode);
-            }}>
-              {twoFeatures && <option value="projection">Center and project</option>}
-              <option value="features">Original and reconstructed</option>
-              <option value="scores">Component scores</option>
-            </select>
-          </label>
+              setView(item.value);
+            }}>{item.label}</button>
+          ))}
         </div>
         <CartesianPlot {...points} xLabel={xLabel} yLabel={yLabel} originalLabel={originalLabel}
-          estimateLabel={mode === 'projection' ? 'Projection' : mode === 'features' ? 'Reconstruction' : undefined}
-          progress={mode === 'projection' ? progress : 1} scoreMode={mode === 'scores'} />
-        {mode === 'projection' && (
+          estimateLabel={estimateLabel} progress={animated ? progress : 1} scoreMode={mode === 'scores'}
+          selected={index} onSelect={setObservation} />
+        {animated && (
           <div className="pca-motion-controls">
-            <label className="pca-inline-control">Projection
-              <input aria-label="Projection progress" type="range" min={0} max={1} step={0.01} value={progress}
+            <label className="pca-inline-control">Progress
+              <input aria-label={mode === 'center' ? 'Centering progress' : 'Projection progress'}
+                type="range" min={0} max={1} step={0.01} value={progress}
                 onChange={(event) => seek(Number(event.target.value))} />
             </label>
             <button type="button" onClick={() => {
@@ -260,10 +277,21 @@ export default function PcaPlots({ result }: { result: PcaResult | null }) {
             <button type="button" onClick={() => seek(0)}>Reset</button>
           </div>
         )}
+        <div className="pca-observation">
+          <label>Observation{' '}
+            <select aria-label="Chart observation" value={index} onChange={(event) => setObservation(Number(event.target.value))}>
+              {points.originals.map((_, i) => <option key={i} value={i}>{i + 1}</option>)}
+            </select>
+          </label>
+          <p>{originalLabel} <strong>{formatPoint(points.originals[index])}</strong>
+            {points.estimates && <> → {estimateLabel} <strong>{formatPoint(points.estimates[index])}</strong></>}
+          </p>
+        </div>
         <p className="muted">{mode === 'projection'
-          ? 'Each point moves onto the selected principal subspace.'
-          : mode === 'features' && result.feature_names.length > 2
+          ? `Each point moves onto the ${result.k === 1 ? 'first principal axis' : 'plane spanned by both components'}.`
+          : (mode === 'features' || mode === 'center') && result.feature_names.length > 2
             ? 'Only the first two original features are shown.'
+            : mode === 'center' ? 'Subtract each feature mean to move the center of the data to zero.'
             : mode === 'scores'
               ? 'Each coordinate is a new feature formed by projecting onto a principal direction.'
               : 'The lines connect each observation to its reconstruction.'}</p>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import KatexEquation from '../components/equations/KatexEquation';
 import WorkingMatrix from '../components/matrix/WorkingMatrix';
+import CalculationSteps from '../components/CalculationSteps';
 import { postJson } from '../services/api';
 import PcaDataTable from './PcaDataTable';
 import PcaPlots, { CovarianceHeatmap, ResidualPlot } from './PcaPlots';
@@ -199,10 +200,15 @@ export default function PcaWorking({ onInspectCovariance }: {
         {inputError && <p className="error" role="alert">{inputError}</p>}
         <div className="spectrum-actions">
           {selection === 'manual' ? (
-            <label>Component count{' '}
-              <input type="number" min={1} max={featureCount || 1} step={1} required value={components}
-                onChange={(event) => { clear(); setComponents(event.target.value); }} />
-            </label>
+            <div className="pca-component-control">
+              <label>Component count{' '}
+                <input type="number" min={1} max={featureCount || 1} step={1} required value={components}
+                  onChange={(event) => { clear(); setComponents(event.target.value); }} />
+              </label>
+              {featureCount > 1 && <input type="range" aria-label="Retained components" min={1} max={featureCount}
+                value={Math.min(featureCount, Math.max(1, Number(components) || 1))}
+                onChange={(event) => { clear(); setComponents(event.target.value); }} />}
+            </div>
           ) : (
             <label>Target variance (%) {' '}
               <input type="number" min={0.01} max={100} step="any" required value={target}
@@ -275,7 +281,6 @@ function PcaSummary({ result, isSample }: { result: PcaResult; isSample: boolean
       <p>{stored < raw ? `${fmt(reduction)}% fewer values, including the PCA model.`
         : stored === raw ? 'Storage breaks even after including the PCA model.'
         : `The retained scores and PCA model use ${stored - raw} extra values for this dataset.`}</p>
-      {isSample && <p className="muted">The scores summarize shared vibration and can serve as inputs to a monitoring model.</p>}
     </>
   );
 }
@@ -285,67 +290,96 @@ function PcaSteps({ result, onInspectCovariance }: { result: PcaResult; onInspec
   const observations = result.observations.length;
   const features = result.mean.length;
   const totalVariance = result.eigenvalues.reduce((sum, value) => sum + value, 0);
+  const first = pipeline.mean_calculations[0];
+  const storage = pipeline.storage;
   return (
     <section className="spectrum-panel working-panel" aria-labelledby="pca-working">
       <h3 id="pca-working">Step-by-step PCA</h3>
-      <details>
-        <summary>1. Calculate means and center the data</summary>
-        <WorkingMatrix label="Original data X" rows={result.observations} />
-        <ul>{pipeline.mean_calculations.map(({ feature, sum, mean }, index) => (
-          <li key={index}>{feature}: sum ÷ {observations} = {fmt(sum)} ÷ {observations} = {fmt(mean)}</li>
-        ))}</ul>
-        <WorkingMatrix label="Centered data X − μ" rows={pipeline.centered} />
-        {result.standardized && <>
-          <WorkingMatrix label="Sample standard deviations s" rows={[result.scale]} />
-          <WorkingMatrix label="Standardized data Z = (X − μ) / s" rows={result.transformed_input} />
-        </>}
-      </details>
-      <details>
-        <summary>2. Calculate the sample covariance</summary>
-        <p>Let Z be the {result.standardized ? 'standardized' : 'centered'} data. Divide the cross-products by one less than the number of observations.</p>
-        <KatexEquation latex={'C = \\frac{Z^{\\mathsf{T}}Z}{' + observations + ' - 1}'} fallback="C = ZᵀZ / (n − 1)" />
-        <WorkingMatrix label="Cross-products ZᵀZ" rows={pipeline.sum_of_products} />
-        <WorkingMatrix label={`Sample covariance C = ZᵀZ / ${pipeline.covariance_divisor}`} rows={result.covariance} />
-        <CovarianceHeatmap covariance={result.covariance} names={result.feature_names} />
-      </details>
-      <details>
-        <summary>3. Find principal components and explained variance</summary>
-        <p>{result.method}. Each unit direction satisfies Cv = λv. The variance share is λ / {fmt(totalVariance)} × 100%.</p>
-        <WorkingMatrix label="Rows show component number, eigenvalue, variance %, and cumulative %"
-          rows={result.eigenvalues.map((value, i) => [i + 1, value, result.shares_percent[i], result.cumulative_percent[i]])} />
-        <WorkingMatrix label="Principal directions V (eigenvectors in columns)" rows={result.components} />
-        <button onClick={() => onInspectCovariance(result.covariance)}>Work through covariance eigenpairs</button>
-        <WorkingMatrix label={`Projection matrix W (first ${result.k} columns of V)`} rows={pipeline.projection_matrix_W} />
-      </details>
-      <details>
-        <summary>4. Project and reconstruct</summary>
-        <KatexEquation latex="T = ZW" fallback="T = ZW" />
-        <div className="pca-dimension-flow" aria-label="Projection matrix dimensions">
-          <span><b>{observations} × {features}</b>Input data Z</span>
-          <span aria-hidden="true">×</span>
-          <span><b>{features} × {result.k}</b>Weights W</span>
-          <span aria-hidden="true">=</span>
-          <span><b>{observations} × {result.k}</b>Extracted scores T</span>
-        </div>
-        <p>Each score is a weighted sum of the centered{result.standardized ? ' and scaled' : ''} features. The weights are the retained eigenvectors.</p>
-        <WorkingMatrix label="Extracted features T = ZW" rows={result.scores} />
-        <WorkingMatrix label={result.standardized ? 'Reconstruction X̂ = (TWᵀ) × s + μ' : 'Reconstruction X̂ = TWᵀ + μ'}
-          rows={result.reconstruction} />
-      </details>
-      <details>
-        <summary>5. Measure error, storage, and verify</summary>
-        <ResidualPlot result={result} />
-        <WorkingMatrix label="Residuals X − X̂" rows={result.residuals} />
-        <WorkingMatrix label="Squared errors (X − X̂)²" rows={pipeline.squared_errors} />
-        <p>MSE = {fmt(result.total_squared_error)} ÷ ({observations} × {features}) = {fmt(result.mse)}.</p>
-        <p>RMSE = √MSE = {fmt(result.rmse)}. The retained components discard {fmt(Math.max(0, 100 - result.retained_percent))}% of the variance and reduce feature dimensions by {fmt((1 - result.k / features) * 100)}%.</p>
-        <p>Stored numbers = {pipeline.storage.scores_values} scores + {pipeline.storage.component_weights} weights
-          + {pipeline.storage.means} means{pipeline.storage.scales ? ` + ${pipeline.storage.scales} scales` : ''}
-          {' '}= {pipeline.storage.total_stored_values}. Original data contains {pipeline.storage.original_values} values.</p>
-        <ul className="lesson-checks">{Object.entries(result.checks).map(([name, value]) => (
-          <li key={name}>{typeof value === 'boolean' ? `${value ? 'Pass' : 'Fail'} · ${checkLabel(name)}` : `Eigenpair residual: ${fmt(value)}`}</li>
-        ))}</ul>
-      </details>
+      <CalculationSteps steps={[
+        {
+          shortTitle: 'Center',
+          title: 'Calculate means and center the data',
+          content: <>
+            <p>Find each column’s mean, then subtract it from every entry in that column.</p>
+            <p className="step-callout">For {first.feature}, the mean is {fmt(first.sum)} ÷ {observations} = <strong>{fmt(first.mean)}</strong>.
+              The first entry becomes {fmt(result.observations[0][0])} − {fmt(first.mean)} = <strong>{fmt(pipeline.centered[0][0])}</strong>.</p>
+            <WorkingMatrix label="Feature means μ" rows={[result.mean]} />
+            <WorkingMatrix label="Centered data X − μ" rows={pipeline.centered} />
+            {result.standardized && <>
+              <p>Standardization also divides each centered feature by its sample standard deviation.</p>
+              <WorkingMatrix label="Standardized data Z = (X − μ) / s" rows={result.transformed_input} />
+            </>}
+          </>,
+        },
+        {
+          shortTitle: 'Covariance',
+          title: 'Calculate the sample covariance',
+          content: <>
+            <p>Multiply the {result.standardized ? 'standardized' : 'centered'} columns pairwise and divide their sums by {observations} − 1.</p>
+            <p className="step-callout">The first feature’s variance is {fmt(pipeline.sum_of_products[0][0])} ÷ {pipeline.covariance_divisor} = <strong>{fmt(result.covariance[0][0])}</strong>.</p>
+            <CovarianceHeatmap covariance={result.covariance} names={result.feature_names} />
+            <details><summary>Show the covariance matrices</summary>
+              <KatexEquation latex={'C = \\frac{Z^{\\mathsf{T}}Z}{' + observations + ' - 1}'} fallback="C = ZᵀZ / (n − 1)" />
+              <div className="step-matrices">
+                <WorkingMatrix label="Cross-products ZᵀZ" rows={pipeline.sum_of_products} />
+                <WorkingMatrix label="Sample covariance C" rows={result.covariance} />
+              </div>
+            </details>
+          </>,
+        },
+        {
+          shortTitle: 'Eigenpairs',
+          title: 'Find principal components and explained variance',
+          content: <>
+            <p>Each covariance eigenvector gives a principal direction. Its eigenvalue measures the variance along that direction.</p>
+            <p className="step-callout">The largest eigenvalue is {fmt(result.eigenvalues[0])}. Divide it by the total variance, {fmt(totalVariance)}, to get <strong>{fmt(result.shares_percent[0])}%</strong>.</p>
+            <WorkingMatrix label="Retained eigenvectors W (one per column)" rows={pipeline.projection_matrix_W} />
+            <button onClick={() => onInspectCovariance(result.covariance)}>Work through covariance eigenpairs</button>
+            <details><summary>Show all eigenvalues and directions</summary>
+              <WorkingMatrix label="Component, eigenvalue, variance %, and cumulative %" rows={result.eigenvalues.map((value, i) =>
+                [i + 1, value, result.shares_percent[i], result.cumulative_percent[i]])} />
+              <WorkingMatrix label="Principal directions V (one per column)" rows={result.components} />
+            </details>
+          </>,
+        },
+        {
+          shortTitle: 'Project',
+          title: 'Project and reconstruct',
+          content: <>
+            <p>Multiply the prepared data by the retained eigenvectors to obtain one score per component. Reconstruct the readings by reversing the projection and adding the means back.</p>
+            <div className="pca-dimension-flow" aria-label="Projection matrix dimensions">
+              <span><b>{observations} × {features}</b>Input Z</span><span aria-hidden="true">×</span>
+              <span><b>{features} × {result.k}</b>Weights W</span><span aria-hidden="true">=</span>
+              <span><b>{observations} × {result.k}</b>Scores T</span>
+            </div>
+            <p className="step-callout">The first observation’s score on PC 1 is <strong>{fmt(result.scores[0][0])}</strong>.
+              Its reconstructed first feature is <strong>{fmt(result.reconstruction[0][0])}</strong>.</p>
+            <div className="step-matrices">
+              <WorkingMatrix label="Extracted features T = ZW" rows={result.scores} />
+              <WorkingMatrix label={result.standardized ? 'Restore scale and mean: (TWᵀ) × s + μ' : 'Reconstruction X̂ = TWᵀ + μ'}
+                rows={result.reconstruction} />
+            </div>
+          </>,
+        },
+        {
+          shortTitle: 'Check results',
+          title: 'Measure error, storage, and verify',
+          content: <>
+            <p>Average the squared differences between the original and reconstructed values. Count the scores and the values needed to reuse the PCA model.</p>
+            <p className="step-callout">MSE = {fmt(result.total_squared_error)} ÷ ({observations} × {features}) = <strong>{fmt(result.mse)}</strong>.
+              Storage uses <strong>{storage.total_stored_values}</strong> values instead of <strong>{storage.original_values}</strong> original readings.</p>
+            <ul className="lesson-checks">{Object.entries(result.checks).filter(([, value]) => typeof value === 'boolean').map(([name, value]) => (
+              <li key={name}>{value ? 'Pass' : 'Fail'} · {checkLabel(name)}</li>
+            ))}</ul>
+            <details><summary>Show residuals and storage breakdown</summary>
+              <ResidualPlot result={result} />
+              <WorkingMatrix label="Squared errors (X − X̂)²" rows={pipeline.squared_errors} />
+              <p>{storage.scores_values} scores + {storage.component_weights} weights + {storage.means} means
+                {storage.scales > 0 && ` + ${storage.scales} scales`} = {storage.total_stored_values} stored values.</p>
+            </details>
+          </>,
+        },
+      ]} />
     </section>
   );
 }

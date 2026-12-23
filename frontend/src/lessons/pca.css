@@ -40,6 +40,12 @@
 
 .pca-plots { margin-top: 1rem; }
 .pca-plots article { align-self: start; }
+.geometry-panel { min-width: 0; }
+.pca-view-controls, .pca-component-control { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.pca-component-control input[type="range"] { width: min(8rem, 100%); }
+.pca-view-controls { margin-bottom: .85rem; padding: .25rem; border-radius: 9px; background: var(--elevated); }
+.pca-view-controls button { font-size: .8rem; padding: .4rem .6rem; background: transparent; border-color: transparent; }
+.pca-view-controls button[aria-pressed="true"] { color: var(--green); background: var(--card); border-color: var(--border); }
 .pca-plot-header h3 { margin: 0; }
 .pca-plot-header label,
 .pca-inline-control { font-size: .85rem; }
@@ -47,12 +53,26 @@
 .pca-motion-controls { margin-block: .75rem; }
 .pca-motion-controls input { max-width: 8rem; }
 .pca-scatter { width: 100%; max-width: 25rem; display: block; margin-inline: auto; }
+.pca-observation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem .75rem;
+  border-top: 1px solid var(--border);
+  padding-top: .65rem;
+  font-size: .85rem;
+}
+.pca-observation p { margin: 0; overflow-wrap: anywhere; }
+.pca-observation select { padding: .3rem .55rem; }
+.pca-observation strong { font-variant-numeric: tabular-nums; }
 .plot-frame { fill: none; stroke: var(--border); }
 .plot-grid { stroke: var(--border); stroke-opacity: .72; stroke-width: .65; }
 .plot-axis { stroke: currentColor; stroke-opacity: .45; stroke-width: .8; }
 .plot-direction { stroke: var(--plot-component); stroke-width: 1.75; }
 .plot-original { fill: var(--plot-original); stroke: #7c4212; stroke-width: .6; }
 .plot-estimate { fill: var(--plot-reconstruction); stroke: #075985; stroke-width: .6; }
+.plot-highlight { stroke-width: 2.2; }
+.plot-original, .plot-estimate, .plot-score { cursor: pointer; }
 .plot-score { fill: var(--plot-component); stroke: #5b21b6; stroke-width: .6; }
 .plot-residual { stroke: var(--plot-error); stroke-width: 1; }
 .plot-error-line { fill: none; stroke: var(--plot-error); stroke-width: 1.6; }
@@ -66,6 +86,7 @@
 .legend-component { background: var(--plot-component); border: 1px solid #5b21b6; }
 .pca-bars { margin-block: 1rem; padding: 0; list-style: none; }
 .pca-bars li { display: grid; grid-template-columns: 3.3rem minmax(1rem, 1fr) minmax(6rem, auto); align-items: center; gap: .5rem; margin-bottom: .6rem; font-size: .81rem; }
+.variance-panel .pca-bars { padding: .75rem; border-radius: 8px; background: var(--elevated); }
 .pca-bar-track { display: block; height: .65rem; background: var(--border); border-radius: 999px; overflow: hidden; }
 .pca-bar-track > span { display: block; height: 100%; background: var(--plot-component); opacity: .45; }
 .pca-bar-track > .retained { opacity: 1; }

@@ -10,12 +10,13 @@ test('solves six matrix types and verifies the eigenvectors', async ({ page }) =
   await solve.click();
   await expect(values).toHaveText(['5', '2']);
   await expect(page.getByRole('heading', { name: 'Step-by-step solution' })).toBeVisible();
-  await page.getByText('2. Find the eigenvalues', { exact: true }).click();
+  await page.getByRole('button', { name: 'Next step' }).click();
   await expect(page.getByText('Factored form', { exact: true })).toBeVisible();
-  await page.getByText('3. Find and verify the eigenvectors', { exact: true }).click();
-  await page.getByText('Row reduction for λ = 5', { exact: true }).click();
+  await page.getByRole('button', { name: '3. Find the eigenvectors' }).click();
+  await page.getByLabel('Exact root').selectOption({ label: 'λ = 5' });
   await expect(page.getByRole('table', { name: 'Reduced row echelon form' })).toBeVisible();
-  await expect(page.getByText(/Multiplying gives Av = \(10, 5\)/)).toBeVisible();
+  await page.getByRole('button', { name: '4. Check the eigenpair' }).click();
+  await expect(page.getByText(/multiplying gives Av = \(10, 5\)/)).toBeVisible();
   const vector = page.getByRole('region', { name: 'Unit eigenvector' });
   await expect(vector).toContainText('Relative residual');
   await expect(vector.locator('.vector-entries')).toContainText('0.894427');
