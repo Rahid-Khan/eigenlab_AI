@@ -3,6 +3,7 @@
 export function cleanCell(cell: string | number): string {
   if (typeof cell === 'number') return Number(cell.toPrecision(7)).toString().replace('-', '−');
   let s = cell.trim();
+  if (/^\(?-?0(\.0+)?i\)?$/.test(s)) return '0';
   // (a+bi) / (a-bi) complex entries -> a + bi, dropping zero imaginary part
   const cx = s.match(/^\((-?[\d.eE+-]+?)([+-])([\d.eE+-]+)i\)$/);
   if (cx) {
