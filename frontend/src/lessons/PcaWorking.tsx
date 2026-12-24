@@ -233,7 +233,6 @@ export default function PcaWorking({ onInspectCovariance, sampleComponents }: {
           <details className="pca-options" open={preparationOpen} onToggle={(event) => setPreparationOpen(event.currentTarget.open)}>
             <summary>Data preparation{prepared && (prepared.encoded || prepared.ignored > 0) &&
               ` · ${analysisFeatures} features, ${prepared.ignored} columns excluded`}</summary>
-            <p className="muted">Categories become indicator columns. ISO dates become days. High-cardinality text and likely identifiers are excluded by default.</p>
             <div className="table-wrap pca-preparation-columns">
               <table>
                 <thead><tr><th scope="col">Input column</th><th scope="col">Use as</th></tr></thead>
@@ -260,7 +259,6 @@ export default function PcaWorking({ onInspectCovariance, sampleComponents }: {
                 <option value="impute">Fill missing values</option>
               </select>
             </label>
-            {missingPolicy === 'impute' && <p className="muted">Uses the column median for numbers and dates, and a separate blank category for text.</p>}
           </details>
           {text.trim() && dataIssue && <p className="error" role="alert">{dataIssue}</p>}
           <div className="spectrum-actions">
@@ -354,7 +352,6 @@ function PcaSummary({ result, isSample, encoded }: { result: PcaResult; isSample
       <p>{stored < raw ? `${fmt(reduction)}% fewer values, including the PCA model.`
         : stored === raw ? 'Storage breaks even after including the PCA model.'
         : `The retained scores and PCA model use ${stored - raw} extra values for this dataset.`}</p>
-      {encoded && <p className="muted">Error and storage compare numeric features after encoding, rather than the original text or CSV file.</p>}
     </>
   );
 }
