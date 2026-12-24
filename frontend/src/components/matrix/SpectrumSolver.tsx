@@ -15,11 +15,11 @@ type Spectrum = { order: number; eigenvalues: Complex[]; eigenvectors?: Eigenvec
 
 function format({ real, imaginary }: Complex) {
   const number = (value: number) => Number(value.toPrecision(8)).toString();
-  if (!imaginary) return number(real);
+  if (!imaginary) return number(real).replace('-', '−');
   const magnitude = Math.abs(imaginary);
   const term = (magnitude === 1 ? '' : number(magnitude)) + 'i';
   if (!real) return imaginary < 0 ? '−' + term : term;
-  return number(real) + (imaginary < 0 ? ' − ' : ' + ') + term;
+  return number(real).replace('-', '−') + (imaginary < 0 ? ' − ' : ' + ') + term;
 }
 
 export default function SpectrumSolver({ initialMatrix = defaultMatrix }: { initialMatrix?: string }) {
